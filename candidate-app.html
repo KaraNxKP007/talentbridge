@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — Job Seeker App</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface2: #f4f4f0;
+  --ink: #111118;
+  --muted: #888;
+  --border: rgba(17,17,24,0.08);
+  --border2: rgba(17,17,24,0.15);
+  --teal: #0ea5c8;
+  --teal-light: rgba(14,165,200,0.1);
+  --teal-dark: #0887a4;
+  --green: #22c55e;
+  --green-light: rgba(34,197,94,0.1);
+  --orange: #f97316;
+  --orange-light: rgba(249,115,22,0.1);
+  --purple: #8b5cf6;
+  --purple-light: rgba(139,92,246,0.1);
+  --red: #ef4444;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--ink); font-family:'Outfit',sans-serif; font-size:14px; }
+
+/* MOBILE CONTAINER */
+.app-wrapper {
+  max-width:420px; margin:0 auto; min-height:100vh;
+  background:var(--bg); position:relative; overflow:hidden;
+  box-shadow:0 0 60px rgba(0,0,0,0.12);
+}
+
+/* TOP STATUS BAR */
+.status-bar { height:44px; background:var(--surface); display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-bottom:1px solid var(--border); }
+.status-time { font-weight:700; font-size:15px; font-family:'Space Mono',monospace; }
+.status-icons { display:flex; align-items:center; gap:6px; font-size:14px; }
+
+/* TOPBAR APP */
+.app-topbar { background:var(--surface); padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; }
+.app-logo { font-weight:800; font-size:18px; color:var(--teal); letter-spacing:-0.5px; }
+.app-topbar-right { display:flex; align-items:center; gap:12px; }
+.icon-btn { width:36px; height:36px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; border:none; position:relative; }
+.badge-dot { position:absolute; top:5px; right:5px; width:8px; height:8px; background:var(--red); border-radius:50%; border:2px solid var(--surface); }
+.user-chip { display:flex; align-items:center; gap:8px; background:var(--teal); color:#fff; padding:6px 12px 6px 6px; border-radius:20px; cursor:pointer; }
+.user-chip-av { width:24px; height:24px; border-radius:50%; background:rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+.user-chip-name { font-size:12px; font-weight:600; }
+
+/* CONTENT */
+.screen { display:none; padding-bottom:80px; }
+.screen.active { display:block; animation:fadeUp 0.2s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:420px; max-width:100vw;
+  background:var(--surface); border-top:1px solid var(--border);
+  display:flex; z-index:100; padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-tab {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10px 0 8px; cursor:pointer; border:none; background:none; font-family:inherit;
+  color:var(--muted); transition:color 0.15s;
+}
+.nav-tab.active { color:var(--teal); }
+.nav-tab .tab-icon { font-size:20px; margin-bottom:2px; }
+.nav-tab .tab-label { font-size:10px; font-weight:600; letter-spacing:0.3px; }
+.nav-tab .tab-badge { position:absolute; top:8px; background:var(--red); color:#fff; border-radius:10px; font-size:9px; font-weight:700; padding:1px 5px; }
+
+/* HOME / MY PAGE */
+.section-header { padding:20px 20px 10px; display:flex; justify-content:space-between; align-items:center; }
+.section-label { font-size:16px; font-weight:700; }
+.section-link { font-size:12px; color:var(--teal); font-weight:600; cursor:pointer; }
+
+/* HERO PROFILE CARD */
+.profile-hero { margin:16px; background:linear-gradient(135deg, var(--teal), #0887a4 60%, #0a6080); border-radius:20px; padding:20px; color:#fff; position:relative; overflow:hidden; }
+.profile-hero::before { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.08); }
+.profile-hero::after { content:''; position:absolute; bottom:-20px; left:40px; width:80px; height:80px; border-radius:50%; background:rgba(255,255,255,0.05); }
+.hero-top { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.hero-av { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; border:2px solid rgba(255,255,255,0.4); }
+.hero-name { font-size:18px; font-weight:800; }
+.hero-sub { font-size:12px; opacity:0.8; margin-top:2px; }
+.hero-badge { display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.2); backdrop-filter:blur(4px); padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; margin-bottom:10px; }
+.hero-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(0,0,0,0.15); border-radius:12px; padding:12px; }
+.hero-stat { text-align:center; }
+.hero-stat-val { font-size:18px; font-weight:800; }
+.hero-stat-lbl { font-size:10px; opacity:0.7; }
+
+/* COMPLETENESS */
+.completeness-bar { height:6px; background:rgba(255,255,255,0.2); border-radius:3px; overflow:hidden; margin-top:12px; }
+.completeness-fill { height:100%; background:#fff; border-radius:3px; width:78%; }
+
+/* JOB CARD */
+.job-feed { padding:0 16px; }
+.job-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:12px; transition:all 0.15s; cursor:pointer; }
+.job-card:hover { border-color:var(--teal); box-shadow:0 4px 20px rgba(14,165,200,0.1); }
+.jc-top { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.company-logo { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; color:#fff; flex-shrink:0; }
+.jc-company { font-size:12px; color:var(--muted); }
+.jc-role { font-size:14px; font-weight:700; margin-top:1px; }
+.jc-meta { display:flex; flex-wrap:wrap; gap:6px; }
+.jc-chip { display:flex; align-items:center; gap:4px; font-size:11px; padding:3px 8px; border-radius:6px; background:var(--surface2); color:var(--muted); font-weight:500; }
+.jc-actions { display:flex; gap:8px; margin-top:12px; }
+.btn { padding:8px 14px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; border:none; font-family:inherit; transition:all 0.15s; }
+.btn-teal { background:var(--teal); color:#fff; }
+.btn-teal:hover { background:var(--teal-dark); }
+.btn-outline { background:none; border:1.5px solid var(--border2); color:var(--ink); }
+.btn-outline:hover { border-color:var(--teal); color:var(--teal); }
+.btn-sm { padding:6px 12px; font-size:11px; }
+.match-pill { margin-left:auto; display:flex; align-items:center; gap:4px; background:var(--green-light); color:var(--green); font-size:11px; font-weight:700; padding:4px 9px; border-radius:20px; }
+.new-badge { background:var(--teal-light); color:var(--teal); font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; }
+
+/* INBOX */
+.inbox-header { padding:16px 20px; }
+.inbox-title { font-size:22px; font-weight:800; }
+.inbox-sub { font-size:13px; color:var(--muted); margin-top:2px; }
+.conv-item { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.1s; }
+.conv-item:hover { background:var(--surface2); }
+.conv-item.unread .conv-name { font-weight:700; }
+.conv-item.unread .conv-preview { color:var(--ink); }
+.company-av { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; color:#fff; flex-shrink:0; }
+.conv-name { font-size:14px; font-weight:500; }
+.conv-preview { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; margin-top:2px; }
+.conv-right { margin-left:auto; text-align:right; flex-shrink:0; }
+.conv-time { font-size:11px; color:var(--muted); }
+.unread-count { display:inline-block; background:var(--teal); color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:10px; margin-top:4px; }
+
+/* CHAT VIEW */
+.chat-header { background:var(--surface); padding:14px 20px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--border); }
+.chat-back { font-size:20px; cursor:pointer; }
+.chat-company { font-size:14px; font-weight:700; }
+.chat-role { font-size:11px; color:var(--teal); font-weight:600; }
+.chat-msg-area { padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.chat-bubble-wrap { display:flex; flex-direction:column; }
+.chat-bubble-wrap.me { align-items:flex-end; }
+.chat-bubble { max-width:75%; padding:11px 14px; border-radius:16px; font-size:13px; line-height:1.5; }
+.chat-bubble-wrap.them .chat-bubble { background:var(--surface); border:1px solid var(--border); border-radius:16px 16px 16px 4px; }
+.chat-bubble-wrap.me .chat-bubble { background:var(--teal); color:#fff; border-radius:16px 16px 4px 16px; }
+.chat-time { font-size:10px; color:var(--muted); margin-top:4px; padding:0 2px; }
+.chat-input-area { position:sticky; bottom:80px; background:var(--bg); padding:12px 16px; border-top:1px solid var(--border); display:flex; gap:8px; }
+.chat-input { flex:1; background:var(--surface); border:1px solid var(--border2); border-radius:12px; padding:10px 14px; font-family:inherit; font-size:13px; outline:none; color:var(--ink); }
+.chat-input:focus { border-color:var(--teal); }
+.chat-send { background:var(--teal); color:#fff; border:none; width:40px; height:40px; border-radius:12px; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; }
+
+/* ACTION CARDS */
+.action-cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px; }
+.action-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; cursor:pointer; transition:all 0.15s; }
+.action-card:hover { border-color:var(--teal); }
+.ac-icon { font-size:24px; margin-bottom:8px; }
+.ac-label { font-size:13px; font-weight:700; }
+.ac-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* PROFILE/RESUME SCREEN */
+.profile-header { background:var(--teal); padding:30px 20px 20px; color:#fff; }
+.profile-av-big { width:72px; height:72px; border-radius:50%; background:rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; border:3px solid rgba(255,255,255,0.4); margin-bottom:12px; }
+.profile-name-big { font-size:22px; font-weight:800; }
+.profile-deg { font-size:13px; opacity:0.8; margin-top:2px; }
+
+.section-card { background:var(--surface); border-radius:16px; margin:12px 16px; padding:16px; border:1px solid var(--border); }
+.section-card-title { font-size:14px; font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+.edit-link { font-size:12px; color:var(--teal); cursor:pointer; font-weight:600; }
+
+.skill-grid { display:flex; flex-wrap:wrap; gap:6px; }
+.skill-pill { background:var(--teal-light); color:var(--teal); font-size:12px; font-weight:600; padding:4px 12px; border-radius:20px; }
+.exp-row { padding:10px 0; border-bottom:1px solid var(--border); }
+.exp-row:last-child { border-bottom:none; }
+.exp-title { font-size:13px; font-weight:700; }
+.exp-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* PREFERENCES */
+.pref-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); }
+.pref-label { font-size:13px; font-weight:500; }
+.pref-sub { font-size:11px; color:var(--muted); }
+.toggle { width:44px; height:24px; border-radius:12px; background:#e2e8f0; position:relative; cursor:pointer; transition:background 0.2s; border:none; }
+.toggle.on { background:var(--teal); }
+.toggle::after { content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:3px; left:3px; transition:transform 0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+.toggle.on::after { transform:translateX(20px); }
+
+.open-banner { background:var(--green-light); border:1px solid rgba(34,197,94,0.2); border-radius:12px; padding:14px 16px; margin:12px 16px; display:flex; align-items:center; gap:10px; }
+.open-banner-text .title { font-size:13px; font-weight:700; color:var(--ink); }
+.open-banner-text .sub { font-size:11px; color:var(--muted); margin-top:2px; }
+</style>
+</head>
+<body>
+
+<div class="app-wrapper">
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="status-time">9:41</div>
+    <div class="status-icons">📶 🔋</div>
+  </div>
+
+  <!-- APP TOPBAR -->
+  <div class="app-topbar">
+    <div class="app-logo">TalentBridge</div>
+    <div class="app-topbar-right">
+      <button class="icon-btn" onclick="showTab('inbox')">💬<div class="badge-dot"></div></button>
+      <button class="icon-btn">🔔<div class="badge-dot"></div></button>
+      <div class="user-chip" onclick="showTab('profile')">
+        <div class="user-chip-av">AS</div>
+        <div class="user-chip-name">Arjun</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENS -->
+
+  <!-- HOME -->
+  <div class="screen active" id="tab-home">
+    <!-- Profile Hero -->
+    <div class="profile-hero">
+      <div class="hero-top">
+        <div class="hero-av">AS</div>
+        <div>
+          <div class="hero-name">Arjun Sharma</div>
+          <div class="hero-sub">IIT Delhi · CSE 2025 · 9.1 CGPA</div>
+        </div>
+      </div>
+      <div class="hero-badge">🟢 Open to Work</div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-val">14</div><div class="hero-stat-lbl">Messages</div></div>
+        <div class="hero-stat"><div class="hero-stat-val">6</div><div class="hero-stat-lbl">Applied</div></div>
+        <div class="hero-stat"><div class="hero-stat-val">3</div><div class="hero-stat-lbl">Interviews</div></div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;opacity:0.8;">Profile completeness: 78%</div>
+      <div class="completeness-bar"><div class="completeness-fill"></div></div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="action-cards">
+      <div class="action-card" onclick="showTab('jobs')">
+        <div class="ac-icon">💼</div>
+        <div class="ac-label">Browse Jobs</div>
+        <div class="ac-sub">24 new matches</div>
+      </div>
+      <div class="action-card" onclick="showTab('inbox')">
+        <div class="ac-icon">💬</div>
+        <div class="ac-label">Inbox</div>
+        <div class="ac-sub">5 unread messages</div>
+      </div>
+      <div class="action-card" onclick="showTab('profile')">
+        <div class="ac-icon">📄</div>
+        <div class="ac-label">My Resume</div>
+        <div class="ac-sub">Last updated today</div>
+      </div>
+      <div class="action-card">
+        <div class="ac-icon">🎯</div>
+        <div class="ac-label">Applications</div>
+        <div class="ac-sub">6 active</div>
+      </div>
+    </div>
+
+    <!-- Application Status -->
+    <div class="section-header"><div class="section-label">My Applications</div></div>
+    <div style="padding:0 16px 8px;">
+      <div class="job-card">
+        <div class="jc-top">
+          <div class="company-logo" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">TM</div>
+          <div style="flex:1;">
+            <div class="jc-company">Tech Mahindra</div>
+            <div class="jc-role">SDE — Backend Engineering</div>
+          </div>
+          <span style="background:var(--orange-light);color:var(--orange);font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;">Interview</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">📅 Interview scheduled: Dec 18, 2024 · 3:00 PM IST</div>
+      </div>
+      <div class="job-card">
+        <div class="jc-top">
+          <div class="company-logo" style="background:linear-gradient(135deg,#10b981,#059669)">IN</div>
+          <div style="flex:1;">
+            <div class="jc-company">Infosys</div>
+            <div class="jc-role">Graduate Engineer Trainee</div>
+          </div>
+          <span style="background:var(--teal-light);color:var(--teal);font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;">Replied</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Awaiting next steps from recruiter</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOBS -->
+  <div class="screen" id="tab-jobs">
+    <div style="padding:16px 16px 10px;">
+      <div style="font-size:22px;font-weight:800;margin-bottom:4px;">Job Feed</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">Personalised for your profile · 24 new today</div>
+      <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">
+        <div style="flex-shrink:0;background:var(--teal);color:#fff;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;">All</div>
+        <div style="flex-shrink:0;background:var(--surface2);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;color:var(--muted);">SDE</div>
+        <div style="flex-shrink:0;background:var(--surface2);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;color:var(--muted);">Data</div>
+        <div style="flex-shrink:0;background:var(--surface2);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;color:var(--muted);">Product</div>
+        <div style="flex-shrink:0;background:var(--surface2);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;color:var(--muted);">Intern</div>
+      </div>
+    </div>
+    <div class="job-feed" id="jobFeed"></div>
+  </div>
+
+  <!-- INBOX -->
+  <div class="screen" id="tab-inbox">
+    <div class="inbox-header">
+      <div class="inbox-title">Inbox</div>
+      <div class="inbox-sub">Recruiter messages · 5 unread</div>
+    </div>
+    <div id="convListCand"></div>
+  </div>
+
+  <!-- CHAT VIEW (overlays inbox) -->
+  <div class="screen" id="tab-chat" style="padding-bottom:0;">
+    <div class="chat-header">
+      <div class="chat-back" onclick="showTab('inbox')">←</div>
+      <div class="company-av" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);width:36px;height:36px;font-size:13px;">TM</div>
+      <div>
+        <div class="chat-company">Tech Mahindra</div>
+        <div class="chat-role">SDE — Backend Engineering</div>
+      </div>
+    </div>
+    <!-- Recruiter message banner -->
+    <div style="background:var(--teal-light);border-bottom:1px solid rgba(14,165,200,0.15);padding:12px 20px;font-size:12px;color:var(--teal);">
+      📋 <strong>About this job:</strong> ₹8–14 LPA · Bangalore · 2025 Batch · <span style="text-decoration:underline;cursor:pointer;">View full JD</span>
+    </div>
+    <div class="chat-msg-area" id="chatArea">
+      <div class="chat-bubble-wrap them">
+        <div class="chat-bubble">Hi Arjun! I came across your profile on TalentBridge and was really impressed by your React and Node.js experience. We have an exciting SDE opening at Tech Mahindra that I think would be a great fit for you!</div>
+        <div class="chat-time">Tech Mahindra · 2 days ago</div>
+      </div>
+      <div class="chat-bubble-wrap them">
+        <div class="chat-bubble">The role is based in Bangalore with a CTC of ₹8–14 LPA. We're specifically looking for 2025 batch graduates. Would you be interested in a quick 30-min call to discuss further?</div>
+        <div class="chat-time">Tech Mahindra · 2 days ago</div>
+      </div>
+      <div class="chat-bubble-wrap me">
+        <div class="chat-bubble">Hi! Thanks for reaching out. I'm definitely interested in learning more about the SDE role. I'm available for a call this week.</div>
+        <div class="chat-time">You · Yesterday</div>
+      </div>
+      <div class="chat-bubble-wrap them">
+        <div class="chat-bubble">That's great! Are you available Thursday at 3 PM IST? I'll send you a Google Meet link.</div>
+        <div class="chat-time">Tech Mahindra · Yesterday</div>
+      </div>
+    </div>
+    <!-- Quick replies -->
+    <div style="padding:8px 16px;display:flex;gap:6px;overflow-x:auto;background:var(--bg);border-top:1px solid var(--border);">
+      <div onclick="sendChatMsg('Yes, Thursday 3 PM works!')" style="flex-shrink:0;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap;">Yes, Thursday 3 PM works!</div>
+      <div onclick="sendChatMsg('Can we do Friday instead?')" style="flex-shrink:0;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap;">Can we do Friday instead?</div>
+      <div onclick="sendChatMsg('Please share more details about the role.')" style="flex-shrink:0;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap;">Share more details</div>
+    </div>
+    <div class="chat-input-area">
+      <input class="chat-input" placeholder="Type a reply..." id="chatInput" onkeydown="sendChatMsgEvt(event)">
+      <button class="chat-send" onclick="sendChatMsgFromInput()">➤</button>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="tab-profile">
+    <div class="profile-header">
+      <div class="profile-av-big">AS</div>
+      <div class="profile-name-big">Arjun Sharma</div>
+      <div class="profile-deg">IIT Delhi · B.Tech CSE · Class of 2025</div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;font-size:12px;">✏️ Edit Profile</button>
+        <button class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;font-size:12px;">⬇ Download CV</button>
+      </div>
+    </div>
+
+    <div class="open-banner">
+      <div style="font-size:22px;">🟢</div>
+      <div class="open-banner-text">
+        <div class="title">Open to Work</div>
+        <div class="sub">Your profile is visible to all 1,000+ companies</div>
+      </div>
+      <button class="toggle on" onclick="this.classList.toggle('on')" style="margin-left:auto;"></button>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">Skills <span class="edit-link">+ Add</span></div>
+      <div class="skill-grid">
+        <div class="skill-pill">React.js</div>
+        <div class="skill-pill">Node.js</div>
+        <div class="skill-pill">AWS</div>
+        <div class="skill-pill">Go</div>
+        <div class="skill-pill">PostgreSQL</div>
+        <div class="skill-pill">Docker</div>
+        <div class="skill-pill">Redis</div>
+        <div class="skill-pill">System Design</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">Education <span class="edit-link">Edit</span></div>
+      <div class="exp-row">
+        <div class="exp-title">Indian Institute of Technology, Delhi</div>
+        <div class="exp-sub">B.Tech Computer Science · 2021–2025 · CGPA: 9.1/10</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">Experience <span class="edit-link">+ Add</span></div>
+      <div class="exp-row">
+        <div class="exp-title">SDE Intern — Google</div>
+        <div class="exp-sub">May–Aug 2024 · Search Infrastructure Team · Hyderabad</div>
+      </div>
+      <div class="exp-row">
+        <div class="exp-title">Research Intern — Microsoft Research</div>
+        <div class="exp-sub">Jan–Apr 2024 · NLP / ML · Remote</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">Message Preferences <span class="edit-link">Edit</span></div>
+      <div class="pref-row">
+        <div>
+          <div class="pref-label">Max messages per week</div>
+          <div class="pref-sub">Recruiters can only send you up to this many</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:8px;padding:4px 12px;font-weight:700;font-size:14px;">3</div>
+      </div>
+      <div class="pref-row">
+        <div>
+          <div class="pref-label">Email notifications</div>
+        </div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="pref-row">
+        <div>
+          <div class="pref-label">Push notifications</div>
+        </div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+
+    <div style="padding:0 16px 16px;"><button class="btn" style="width:100%;background:var(--surface);border:1.5px solid var(--border2);color:var(--red);font-size:13px;">Delete Account</button></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-tab active" id="nav-home" onclick="showTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Home</div></button>
+    <button class="nav-tab" id="nav-jobs" onclick="showTab('jobs')"><div class="tab-icon">💼</div><div class="tab-label">Jobs</div></button>
+    <button class="nav-tab" id="nav-inbox" onclick="showTab('inbox')" style="position:relative;"><div class="tab-icon">💬</div><div class="tab-label">Inbox</div><div class="tab-badge">5</div></button>
+    <button class="nav-tab" id="nav-profile" onclick="showTab('profile')"><div class="tab-icon">👤</div><div class="tab-label">Profile</div></button>
+  </div>
+</div>
+
+<script>
+// Tab navigation
+function showTab(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (document.getElementById('nav-' + id)) document.getElementById('nav-' + id).classList.add('active');
+}
+
+// Job feed data
+const jobs = [
+  { company:'Google', role:'SDE II — Platforms', loc:'Bangalore', ctc:'₹25–40 LPA', type:'Full-time', match:94, logo:'#4285f4,#0f9d58', tag:'NEW' },
+  { company:'Flipkart', role:'Software Engineer', loc:'Bangalore', ctc:'₹14–22 LPA', type:'Full-time', match:89, logo:'#f97316,#ea580c', tag:'' },
+  { company:'Swiggy', role:'Backend Eng — Infra', loc:'Bangalore · Remote OK', ctc:'₹12–18 LPA', type:'Full-time', match:85, logo:'#f97316,#d97706', tag:'' },
+  { company:'Razorpay', role:'SDE — Payments Core', loc:'Bangalore', ctc:'₹16–24 LPA', type:'Full-time', match:82, logo:'#3b82f6,#2563eb', tag:'NEW' },
+  { company:'Atlassian', role:'Software Dev Engineer', loc:'Bangalore · Hybrid', ctc:'₹20–32 LPA', type:'Full-time', match:78, logo:'#0052cc,#003a8c', tag:'' },
+  { company:'Zomato', role:'Platform Engineer', loc:'Gurugram', ctc:'₹11–17 LPA', type:'Full-time', match:75, logo:'#ef4444,#dc2626', tag:'' },
+];
+const feed = document.getElementById('jobFeed');
+jobs.forEach(j => {
+  feed.innerHTML += `<div class="job-card">
+    <div class="jc-top">
+      <div class="company-logo" style="background:linear-gradient(135deg,${j.logo})">${j.company[0]}</div>
+      <div style="flex:1"><div class="jc-company">${j.company} ${j.tag?`<span class="new-badge">${j.tag}</span>`:''}</div><div class="jc-role">${j.role}</div></div>
+      <div class="match-pill">🎯 ${j.match}%</div>
+    </div>
+    <div class="jc-meta">
+      <div class="jc-chip">📍 ${j.loc}</div>
+      <div class="jc-chip">💰 ${j.ctc}</div>
+      <div class="jc-chip">🏷 ${j.type}</div>
+    </div>
+    <div class="jc-actions">
+      <button class="btn btn-teal btn-sm" onclick="showTab('chat')">✉️ Express Interest</button>
+      <button class="btn btn-outline btn-sm">View JD</button>
+      <button class="btn btn-outline btn-sm">🔖</button>
+    </div>
+  </div>`;
+});
+
+// Conversations
+const convs = [
+  { company:'Tech Mahindra', role:'SDE — Backend', msg:'Are you available Thursday at 3 PM IST?', time:'2h', unread:2, color:'#6366f1,#8b5cf6' },
+  { company:'Infosys', role:'GET 2025', msg:'We would like to move forward with your profile!', time:'Yesterday', unread:1, color:'#10b981,#059669' },
+  { company:'Google', role:'SDE II', msg:'Thanks for your interest! Our recruiter will...', time:'Dec 12', unread:0, color:'#4285f4,#0f9d58' },
+  { company:'Razorpay', role:'SDE — Payments', msg:'Hi Arjun, we found your profile on TalentBridge...', time:'Dec 10', unread:1, color:'#3b82f6,#2563eb' },
+  { company:'Swiggy', role:'Backend Engineer', msg:'Hi! We have an exciting opportunity...', time:'Dec 8', unread:0, color:'#f97316,#d97706' },
+];
+const cl = document.getElementById('convListCand');
+convs.forEach(c => {
+  cl.innerHTML += `<div class="conv-item ${c.unread?'unread':''}" onclick="showTab('chat')">
+    <div class="company-av" style="background:linear-gradient(135deg,${c.color})">${c.company[0]}</div>
+    <div style="flex:1;overflow:hidden">
+      <div class="conv-name">${c.company}</div>
+      <div style="font-size:11px;color:var(--teal);font-weight:600;margin-bottom:2px;">${c.role}</div>
+      <div class="conv-preview">${c.msg}</div>
+    </div>
+    <div class="conv-right">
+      <div class="conv-time">${c.time}</div>
+      ${c.unread?`<div class="unread-count">${c.unread}</div>`:''}
+    </div>
+  </div>`;
+});
+
+// Chat
+function sendChatMsg(text) {
+  const area = document.getElementById('chatArea');
+  const d = new Date();
+  const time = d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+  area.innerHTML += `<div class="chat-bubble-wrap me"><div class="chat-bubble">${text}</div><div class="chat-time">You · Just now</div></div>`;
+  area.scrollTop = area.scrollHeight;
+}
+function sendChatMsgEvt(e) { if (e.key === 'Enter') sendChatMsgFromInput(); }
+function sendChatMsgFromInput() {
+  const input = document.getElementById('chatInput');
+  if (input.value.trim()) { sendChatMsg(input.value.trim()); input.value = ''; }
+}
+</script>
+</body>
+</html>

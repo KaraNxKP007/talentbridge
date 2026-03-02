@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — Interview Presentation</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090d;
+  --surface: #0f1018;
+  --surface2: #161820;
+  --surface3: #1d2030;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --text: #e2e6f3;
+  --muted: #5c6480;
+  --dim: #373d55;
+
+  --w1: #4fffb0;   /* work 1 — architecture — mint green */
+  --w2: #ff6b35;   /* work 2 — scaling — orange */
+  --w3: #a78bfa;   /* work 3 — team — violet */
+  --gold: #fbbf24;
+  --red: #f87171;
+  --blue: #60a5fa;
+  --teal: #2dd4bf;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;font-size:15px;}
+body{background:var(--bg);color:var(--text);font-family:'Bricolage Grotesque',sans-serif;line-height:1.7;overflow-x:hidden;}
+::selection{background:rgba(79,255,176,0.2);color:var(--w1);}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px;}
+
+/* ── NAV ── */
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  height:56px;background:rgba(8,9,13,0.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;padding:0 32px;gap:0;
+}
+.nav-logo{font-weight:800;font-size:16px;letter-spacing:-0.5px;margin-right:32px;white-space:nowrap;}
+.nav-logo span{color:var(--w1);}
+.nav-tabs{display:flex;gap:2px;flex:1;}
+.nav-tab{
+  padding:6px 16px;border-radius:6px;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s;border:none;background:none;
+  color:var(--muted);font-family:inherit;letter-spacing:0.2px;white-space:nowrap;
+}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,0.04);}
+.nav-tab.active{color:var(--text);background:var(--surface2);}
+.nav-tab[data-work="1"].active{color:var(--w1);border-bottom:2px solid var(--w1);}
+.nav-tab[data-work="2"].active{color:var(--w2);border-bottom:2px solid var(--w2);}
+.nav-tab[data-work="3"].active{color:var(--w3);border-bottom:2px solid var(--w3);}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.nav-badge{font-size:11px;font-family:'Fira Code',monospace;color:var(--muted);padding:4px 10px;background:var(--surface2);border-radius:4px;border:1px solid var(--border);}
+
+/* ── HERO ── */
+#hero{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;padding:80px 32px 60px;
+  text-align:center;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%, rgba(79,255,176,0.04) 0%, transparent 70%),
+             radial-gradient(ellipse 40% 40% at 20% 80%, rgba(167,139,250,0.05) 0%, transparent 60%),
+             radial-gradient(ellipse 50% 50% at 80% 20%, rgba(255,107,53,0.04) 0%, transparent 60%);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,0.015) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+.hero-content{position:relative;max-width:860px;}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'Fira Code',monospace;font-size:12px;
+  color:var(--w1);letter-spacing:2px;text-transform:uppercase;
+  padding:5px 14px;background:rgba(79,255,176,0.07);
+  border:1px solid rgba(79,255,176,0.2);border-radius:20px;
+  margin-bottom:24px;
+}
+.hero-title{
+  font-size:clamp(36px,6vw,76px);font-weight:800;
+  letter-spacing:-2px;line-height:1.0;margin-bottom:20px;
+}
+.hero-title .line2{color:var(--w1);}
+.hero-sub{font-size:16px;color:var(--muted);max-width:560px;margin:0 auto 40px;line-height:1.6;font-weight:400;}
+.hero-works{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.hero-work-btn{
+  padding:11px 22px;border-radius:10px;font-size:14px;font-weight:700;
+  cursor:pointer;border:1px solid;transition:all .2s;font-family:inherit;
+  display:flex;align-items:center;gap:8px;
+}
+.hw1{background:rgba(79,255,176,0.08);border-color:rgba(79,255,176,0.3);color:var(--w1);}
+.hw1:hover{background:rgba(79,255,176,0.15);transform:translateY(-1px);}
+.hw2{background:rgba(255,107,53,0.08);border-color:rgba(255,107,53,0.3);color:var(--w2);}
+.hw2:hover{background:rgba(255,107,53,0.15);transform:translateY(-1px);}
+.hw3{background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.3);color:var(--w3);}
+.hw3:hover{background:rgba(167,139,250,0.15);transform:translateY(-1px);}
+.hero-meta{margin-top:48px;display:flex;justify-content:center;gap:32px;flex-wrap:wrap;}
+.hm-item{text-align:center;}
+.hm-val{font-size:26px;font-weight:800;letter-spacing:-1px;}
+.hm-lbl{font-size:11px;color:var(--muted);font-family:'Fira Code',monospace;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+
+/* ── PAGE (shared) ── */
+.page{display:none;padding:80px 0 120px;}
+.page.active{display:block;animation:fadeSlide .4s ease both;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.container{max-width:1080px;margin:0 auto;padding:0 32px;}
+.wide-container{max-width:1280px;margin:0 auto;padding:0 32px;}
+
+/* ── SECTION HEADERS ── */
+.section-eyebrow{
+  font-family:'Fira Code',monospace;font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;
+}
+.section-eyebrow::before{content:'';width:24px;height:1px;display:inline-block;}
+.section-title{font-size:clamp(28px,3.5vw,44px);font-weight:800;letter-spacing:-1px;margin-bottom:10px;line-height:1.1;}
+.section-sub{font-size:15px;color:var(--muted);max-width:620px;line-height:1.6;margin-bottom:44px;}
+
+/* ── WORK 1 colours ── */
+.w1 .section-eyebrow{color:var(--w1);}
+.w1 .section-eyebrow::before{background:var(--w1);}
+.w1 .section-title span{color:var(--w1);}
+/* ── WORK 2 colours ── */
+.w2 .section-eyebrow{color:var(--w2);}
+.w2 .section-eyebrow::before{background:var(--w2);}
+.w2 .section-title span{color:var(--w2);}
+/* ── WORK 3 colours ── */
+.w3 .section-eyebrow{color:var(--w3);}
+.w3 .section-eyebrow::before{background:var(--w3);}
+.w3 .section-title span{color:var(--w3);}
+
+/* ── CARDS (universal) ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;}
+.card-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.card-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.card-grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+
+/* ── COMPONENT EXPLAINER ── */
+.comp-block{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  margin-bottom:16px;overflow:hidden;transition:border-color .2s;
+}
+.comp-block:hover{border-color:var(--border2);}
+.comp-header{
+  display:flex;align-items:center;gap:14px;padding:18px 22px;
+  cursor:pointer;user-select:none;
+}
+.comp-icon{font-size:22px;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.comp-name{font-size:15px;font-weight:700;margin-bottom:2px;}
+.comp-tagline{font-size:12px;color:var(--muted);font-family:'Fira Code',monospace;}
+.comp-toggle{margin-left:auto;font-size:18px;color:var(--muted);transition:transform .25s;}
+.comp-toggle.open{transform:rotate(180deg);}
+.comp-body{
+  display:none;padding:0 22px 22px;border-top:1px solid var(--border);
+}
+.comp-body.open{display:block;animation:fadeSlide .2s ease both;}
+.comp-desc{font-size:14px;color:var(--text);line-height:1.75;margin-bottom:16px;padding-top:16px;}
+.comp-section-label{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+
+/* ── TECH STACK TABLE ── */
+.tech-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px;}
+.tech-table th{text-align:left;padding:8px 14px;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);font-weight:500;font-family:'Fira Code',monospace;}
+.tech-table td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.03);vertical-align:top;}
+.tech-table tr:last-child td{border-bottom:none;}
+.tech-table tr:hover td{background:rgba(255,255,255,0.015);}
+.tech-name{font-weight:700;font-size:13px;font-family:'Fira Code',monospace;}
+.tech-alt{font-size:11px;color:var(--muted);margin-top:2px;}
+.why-chip{display:inline-block;background:rgba(79,255,176,0.07);border:1px solid rgba(79,255,176,0.15);color:var(--w1);font-size:11px;padding:2px 8px;border-radius:4px;margin-right:4px;margin-bottom:4px;}
+.migrate-chip{display:inline-block;background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.15);color:var(--gold);font-size:11px;padding:2px 8px;border-radius:4px;}
+
+/* ── FLOW DIAGRAM ── */
+.flow-diagram{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:28px;overflow-x:auto;margin-bottom:32px;}
+.flow-row{display:flex;align-items:center;gap:0;flex-wrap:nowrap;}
+.flow-node{
+  background:var(--surface3);border:1px solid var(--border2);
+  border-radius:10px;padding:10px 14px;text-align:center;
+  min-width:110px;flex-shrink:0;
+}
+.flow-node .fn-icon{font-size:18px;margin-bottom:3px;}
+.flow-node .fn-label{font-size:11px;font-weight:700;line-height:1.3;}
+.flow-node .fn-sub{font-size:9px;color:var(--muted);font-family:'Fira Code',monospace;margin-top:2px;}
+.flow-arrow{display:flex;align-items:center;padding:0 6px;flex-shrink:0;}
+.flow-arrow svg{width:28px;height:16px;}
+.flow-arrow .arrow-label{font-size:9px;color:var(--muted);font-family:'Fira Code',monospace;margin-top:3px;text-align:center;}
+.flow-col{display:flex;flex-direction:column;gap:6px;align-items:center;}
+
+/* ── SCALE CHALLENGE CARDS ── */
+.challenge-block{margin-bottom:28px;}
+.challenge-header{
+  display:flex;align-items:flex-start;gap:14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px 14px 0 0;
+  padding:20px 22px;
+}
+.ch-num{
+  font-family:'Fira Code',monospace;font-size:11px;font-weight:700;
+  width:32px;height:32px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.ch-category{font-size:11px;font-family:'Fira Code',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.ch-title{font-size:16px;font-weight:800;margin-bottom:6px;letter-spacing:-0.3px;}
+.ch-impact{font-size:13px;color:var(--muted);line-height:1.6;}
+.challenge-body{
+  background:rgba(8,9,13,0.5);
+  border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;
+  overflow:hidden;
+}
+.ch-problems{padding:0;}
+.ch-problem{
+  padding:14px 22px 14px 68px;border-bottom:1px solid var(--border);
+  font-size:13px;line-height:1.65;position:relative;
+}
+.ch-problem:last-child{border-bottom:none;}
+.ch-problem::before{
+  content:'⚠';position:absolute;left:36px;top:16px;
+  font-size:12px;color:var(--red);
+}
+.ch-solutions{background:rgba(79,255,176,0.02);border-top:1px solid rgba(79,255,176,0.08);}
+.ch-solution{
+  padding:14px 22px 14px 68px;border-bottom:1px solid rgba(79,255,176,0.06);
+  font-size:13px;line-height:1.65;position:relative;
+}
+.ch-solution:last-child{border-bottom:none;}
+.ch-solution::before{
+  content:'✓';position:absolute;left:36px;top:16px;
+  font-size:12px;color:var(--w1);font-weight:700;
+}
+.ch-solution strong{color:var(--w1);}
+.ch-sol-label{
+  font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1.5px;
+  text-transform:uppercase;padding:10px 22px 6px;
+  color:var(--w1);opacity:0.7;border-top:1px solid rgba(79,255,176,0.08);
+}
+.ch-prob-label{
+  font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1.5px;
+  text-transform:uppercase;padding:10px 22px 6px;
+  color:var(--red);opacity:0.7;
+}
+
+/* Severity badges */
+.sev{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;font-family:'Fira Code',monospace;margin-left:8px;vertical-align:middle;}
+.sev-crit{background:rgba(248,113,113,0.15);color:#f87171;}
+.sev-high{background:rgba(251,146,60,0.15);color:#fb923c;}
+.sev-med{background:rgba(250,204,21,0.15);color:#fbbf24;}
+.sev-low{background:rgba(52,211,153,0.15);color:#34d399;}
+
+/* ── TEAM CARDS ── */
+.team-challenge{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;margin-bottom:20px;
+}
+.tc-head{
+  padding:18px 22px;display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+}
+.tc-icon{font-size:22px;}
+.tc-title{font-size:15px;font-weight:700;}
+.tc-sub{font-size:12px;color:var(--muted);}
+.tc-body{padding:18px 22px;}
+.tc-item{
+  display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);
+  font-size:13px;line-height:1.6;
+}
+.tc-item:last-child{border-bottom:none;}
+.tc-bullet{flex-shrink:0;margin-top:3px;font-size:13px;}
+
+/* ── BENEFIT GRID ── */
+.benefit-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:22px;transition:all .2s;
+}
+.benefit-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.bc-icon{font-size:28px;margin-bottom:12px;}
+.bc-title{font-size:15px;font-weight:800;margin-bottom:6px;}
+.bc-body{font-size:13px;color:var(--muted);line-height:1.65;}
+
+/* ── PHASE TIMELINE ── */
+.timeline{position:relative;padding-left:32px;margin-bottom:32px;}
+.timeline::before{content:'';position:absolute;left:10px;top:8px;bottom:8px;width:2px;background:linear-gradient(to bottom,var(--w3),transparent);}
+.tl-item{position:relative;margin-bottom:28px;}
+.tl-dot{position:absolute;left:-28px;top:4px;width:16px;height:16px;border-radius:50%;border:2px solid var(--w3);background:var(--bg);display:flex;align-items:center;justify-content:center;}
+.tl-dot-inner{width:6px;height:6px;border-radius:50%;background:var(--w3);}
+.tl-phase{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--w3);margin-bottom:4px;}
+.tl-title{font-size:16px;font-weight:700;margin-bottom:6px;}
+.tl-body{font-size:13px;color:var(--muted);line-height:1.65;}
+.tl-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.tl-tag{font-size:11px;padding:2px 9px;border-radius:4px;background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.18);color:var(--w3);font-family:'Fira Code',monospace;}
+
+/* ── ARCHITECTURE MINI DIAGRAM ── */
+.arch-mini{
+  background:var(--surface2);border:1px solid var(--border);border-radius:14px;
+  padding:24px;margin-bottom:32px;font-family:'Fira Code',monospace;
+}
+.arch-layer{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;
+  border-radius:8px;margin-bottom:8px;position:relative;
+}
+.al-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;width:80px;flex-shrink:0;opacity:0.6;}
+.al-nodes{display:flex;flex-wrap:wrap;gap:6px;flex:1;}
+.al-node{
+  font-size:10px;padding:4px 10px;border-radius:5px;
+  border:1px solid;white-space:nowrap;cursor:pointer;
+  transition:all .15s;
+}
+.al-node:hover{opacity:1;transform:scale(1.03);}
+.al-arrow{width:100%;text-align:center;color:var(--dim);font-size:11px;margin:3px 0;}
+
+/* ── INFO BOXES ── */
+.info-box{
+  padding:16px 18px;border-radius:10px;font-size:13px;line-height:1.65;
+  display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;
+}
+.info-box.green{background:rgba(52,211,153,0.06);border:1px solid rgba(52,211,153,0.15);}
+.info-box.orange{background:rgba(255,107,53,0.06);border:1px solid rgba(255,107,53,0.18);}
+.info-box.blue{background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.15);}
+.info-box.purple{background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.18);}
+.info-box .ib-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:40px 0;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .card-grid-2,.card-grid-3,.card-grid-4{grid-template-columns:1fr;}
+  .hero-title{letter-spacing:-1px;}
+  #nav .nav-tabs{gap:0;}
+  .nav-tab{padding:6px 10px;font-size:12px;}
+  .container{padding:0 16px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ NAV ═══════════════════ -->
+<nav id="nav">
+  <div class="nav-logo">Talent<span>Bridge</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab" data-work="0" onclick="showPage('hero')">Overview</button>
+    <button class="nav-tab" data-work="1" onclick="showPage('work1')">Work 1 — Architecture</button>
+    <button class="nav-tab" data-work="2" onclick="showPage('work2')">Work 2 — Scale & Challenges</button>
+    <button class="nav-tab" data-work="3" onclick="showPage('work3')">Work 3 — Team Growth</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-badge">Team Leader Deck</div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<div id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Interview Presentation · Development Lead</div>
+    <h1 class="hero-title">
+      TalentBridge<br><span class="line2">System Design</span><br>Deep Dive
+    </h1>
+    <p class="hero-sub">A complete architectural walkthrough, scaling analysis, and team strategy document — built for presenting to your interview panel as a team discussion.</p>
+    <div class="hero-works">
+      <button class="hero-work-btn hw1" onclick="showPage('work1')">
+        <span>01</span> Architecture Explained
+      </button>
+      <button class="hero-work-btn hw2" onclick="showPage('work2')">
+        <span>02</span> Scale & Challenges
+      </button>
+      <button class="hero-work-btn hw3" onclick="showPage('work3')">
+        <span>03</span> Team Growth Strategy
+      </button>
+    </div>
+    <div class="hero-meta">
+      <div class="hm-item"><div class="hm-val" style="color:var(--w1)">1,000</div><div class="hm-lbl">Corporate Clients</div></div>
+      <div class="hm-item"><div class="hm-val" style="color:var(--w2)">3,00,000</div><div class="hm-lbl">Job Seekers</div></div>
+      <div class="hm-item"><div class="hm-val" style="color:var(--w3)">10</div><div class="hm-lbl">Engineers</div></div>
+      <div class="hm-item"><div class="hm-val" style="color:var(--gold)">8</div><div class="hm-lbl">Microservices</div></div>
+      <div class="hm-item"><div class="hm-val" style="color:var(--blue)">4</div><div class="hm-lbl">Client Platforms</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ WORK 1 ═══════════════════ -->
+<div id="page-work1" class="page w1">
+<div class="container">
+
+  <div class="section-eyebrow">Work 1 · Architecture</div>
+  <h2 class="section-title">How We Built <span>TalentBridge</span><br>From Scratch</h2>
+  <p class="section-sub">A complete explanation of every architectural decision — written the way you'd walk a new team member through the whiteboard on Day 1.</p>
+
+  <!-- ARCHITECTURE MINI VISUAL -->
+  <div class="arch-mini">
+    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">System Layers — Click any node to learn about it</div>
+    <div class="arch-layer" style="background:rgba(56,189,248,0.04);">
+      <div class="al-label" style="color:#38bdf8">Clients</div>
+      <div class="al-nodes">
+        <div class="al-node" style="color:#38bdf8;border-color:rgba(56,189,248,0.3)" onclick="scrollToComp('corp-web')">🖥 Corporate Web</div>
+        <div class="al-node" style="color:#38bdf8;border-color:rgba(56,189,248,0.3)" onclick="scrollToComp('cand-web')">💻 Candidate Web</div>
+        <div class="al-node" style="color:#38bdf8;border-color:rgba(56,189,248,0.3)" onclick="scrollToComp('ios-app')">📱 iOS App</div>
+        <div class="al-node" style="color:#38bdf8;border-color:rgba(56,189,248,0.3)" onclick="scrollToComp('android-app')">🤖 Android App</div>
+      </div>
+    </div>
+    <div class="al-arrow">↓ all traffic hits ↓</div>
+    <div class="arch-layer" style="background:rgba(167,139,250,0.04);">
+      <div class="al-label" style="color:#a78bfa">Edge</div>
+      <div class="al-nodes">
+        <div class="al-node" style="color:#a78bfa;border-color:rgba(167,139,250,0.3)" onclick="scrollToComp('cloudfront')">🌐 CloudFront + WAF</div>
+        <div class="al-node" style="color:#a78bfa;border-color:rgba(167,139,250,0.3)" onclick="scrollToComp('api-gw')">🔀 API Gateway</div>
+        <div class="al-node" style="color:#a78bfa;border-color:rgba(167,139,250,0.3)" onclick="scrollToComp('ws-api')">⚡ WebSocket API</div>
+      </div>
+    </div>
+    <div class="al-arrow">↓ routes to correct service ↓</div>
+    <div class="arch-layer" style="background:rgba(251,146,60,0.04);">
+      <div class="al-label" style="color:#fb923c">Services</div>
+      <div class="al-nodes">
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('auth-svc')">🔐 Auth</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('job-svc')">💼 Jobs</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('msg-svc')">💬 Messaging</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('profile-svc')">👤 Profile</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('notif-svc')">🔔 Notifications</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('billing-svc')">💳 Billing</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('analytics-svc')">📊 Analytics</div>
+        <div class="al-node" style="color:#fb923c;border-color:rgba(251,146,60,0.3)" onclick="scrollToComp('search-svc')">🔍 Search</div>
+      </div>
+    </div>
+    <div class="al-arrow">↓ publish events ↓</div>
+    <div class="arch-layer" style="background:rgba(52,211,153,0.04);">
+      <div class="al-label" style="color:#34d399">Event Bus</div>
+      <div class="al-nodes">
+        <div class="al-node" style="color:#34d399;border-color:rgba(52,211,153,0.3)" onclick="scrollToComp('event-bus')">📨 SQS + SNS + EventBridge</div>
+      </div>
+    </div>
+    <div class="al-arrow">↓ persists to ↓</div>
+    <div class="arch-layer" style="background:rgba(244,114,182,0.04);">
+      <div class="al-label" style="color:#f472b6">Data</div>
+      <div class="al-nodes">
+        <div class="al-node" style="color:#f472b6;border-color:rgba(244,114,182,0.3)" onclick="scrollToComp('postgres')">🐘 Aurora PostgreSQL</div>
+        <div class="al-node" style="color:#f472b6;border-color:rgba(244,114,182,0.3)" onclick="scrollToComp('dynamo')">⚡ DynamoDB</div>
+        <div class="al-node" style="color:#f472b6;border-color:rgba(244,114,182,0.3)" onclick="scrollToComp('redis')">🔴 Redis</div>
+        <div class="al-node" style="color:#f472b6;border-color:rgba(244,114,182,0.3)" onclick="scrollToComp('opensearch')">🔎 OpenSearch</div>
+        <div class="al-node" style="color:#f472b6;border-color:rgba(244,114,182,0.3)" onclick="scrollToComp('s3-store')">📦 S3</div>
+        <div class="al-node" style="color:#f472b6;border-color:rgba(244,114,182,0.3)" onclick="scrollToComp('redshift')">📊 Redshift</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPONENT EXPLAINERS -->
+  <div class="divider"></div>
+  <div class="section-eyebrow">Component by Component</div>
+  <h3 style="font-size:22px;font-weight:800;margin-bottom:8px;letter-spacing:-0.5px;">Every Building Block, Explained</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:28px;">Click any component to expand the full explanation — what it does, why we chose it, and how it connects.</p>
+
+  <!-- CLIENT LAYER -->
+  <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#38bdf8;margin-bottom:10px;margin-top:24px;">── Client Layer ──</div>
+
+  <div class="comp-block" id="comp-corp-web">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(56,189,248,0.1);">🖥</div>
+      <div><div class="comp-name">Corporate Web App</div><div class="comp-tagline">Next.js 14 · React · TypeScript</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">This is the dashboard that 1,000 corporate recruiters open every day. When a recruiter at Tech Mahindra wants to find 2025 batch CSE graduates for a SDE role — they log into this. The entire B2B experience lives here: job creation, candidate search, campaign management, messaging, analytics, and billing.<br><br>We chose <strong>Next.js 14</strong> because it gives us the best of both worlds — pages like the marketing landing and job listings are server-rendered for SEO, while the authenticated recruiter dashboard runs as a pure client-side SPA for instant navigation. TypeScript prevents the type-of bugs that would cost a 10-person team days of debugging in production.</div>
+      <div class="comp-section-label">Why Next.js and not Vue or Angular?</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.65;">React's ecosystem dominance means our 10-engineer team has the widest hiring pool and the most pre-built component libraries. Angular is too opinionated for a fast-moving startup. Vue is excellent but Next.js specifically adds the SSR + file-based routing + API routes in one package which reduces our infra surface.</p>
+      <div class="comp-section-label">Can we migrate away from Next.js?</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">Yes — since we built our state management and API calls in isolated hooks and services (not tied to Next.js internals), migrating to Remix or SvelteKit would be a 2–3 month engineering effort. The backend APIs remain completely unchanged.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-ios-app">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(56,189,248,0.1);">📱</div>
+      <div><div class="comp-name">iOS App</div><div class="comp-tagline">Swift 5.9 · SwiftUI · APNs</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">The native iOS application for job seekers. New graduates carry their phones — this is their primary interaction point. We build native (Swift/SwiftUI) rather than React Native for one non-negotiable reason: <strong>push notification reliability</strong>. APNs token management, background modes, and foreground notification handling all behave differently in a native vs cross-platform app. For a messaging platform, getting a push notification delivered in under 2 seconds is a product promise, and native is the only way to guarantee it.</div>
+      <div class="comp-section-label">Why not React Native or Flutter?</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.65;">React Native adds a JavaScript bridge between our code and iOS system APIs — this introduces non-deterministic latency for push notification handling. Flutter is better but still an abstraction. With 10 engineers and messaging as a core feature, native was the right call. If the team were 4 people building an MVP, we'd use Flutter to ship faster.</p>
+      <div class="comp-section-label">Migration feasibility</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">If company decides to unify mobile into one codebase, Flutter is the path. It's a 4–5 month port and our REST + WebSocket APIs don't change at all.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-android-app">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(56,189,248,0.1);">🤖</div>
+      <div><div class="comp-name">Android App</div><div class="comp-tagline">Kotlin · Jetpack Compose · FCM</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">India's job seekers skew heavily Android — roughly 70% of our 3,00,000 users will be on Android. Built with Kotlin and Jetpack Compose (modern declarative UI, replaces XML layouts). Firebase Cloud Messaging (FCM) handles push notifications. The critical challenge on Android is OEM battery optimization — Xiaomi, Oppo, and Samsung all have aggressive background process killing that can silently break push delivery. We handle this by registering as a foreground service during active messaging sessions and guiding users through battery optimization exemption on first launch.</div>
+      <div class="comp-section-label">WorkManager for background sync</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">We use Jetpack WorkManager (not raw Services) for all background operations. WorkManager is battery-aware, survives app kills, and retries work on network restore — making it far more reliable than any custom background solution.</p>
+    </div>
+  </div>
+
+  <!-- EDGE LAYER -->
+  <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#a78bfa;margin-bottom:10px;margin-top:28px;">── Edge Layer ──</div>
+
+  <div class="comp-block" id="comp-cloudfront">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(167,139,250,0.1);">🌐</div>
+      <div><div class="comp-name">CloudFront + WAF</div><div class="comp-tagline">AWS CloudFront · Web Application Firewall · TLS</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">Every single request to TalentBridge — whether from a recruiter in Mumbai or a candidate in Kochi — hits CloudFront first. Think of CloudFront as a global network of 450+ servers deployed by Amazon. Our static assets (JS bundles, CSS, images) are cached at the edge closest to each user. This means a 200KB React bundle loads in 30ms instead of 200ms because it comes from a Mumbai edge server, not our backend in ap-south-1.<br><br>The WAF layer sits in front and acts as an automated bouncer. It blocks known attack patterns: SQL injection in URL parameters, XSS payloads in headers, credential stuffing bots, and geographic blocks if needed. This happens before any request hits our application code.</div>
+      <div class="comp-section-label">Lambda@Edge for auth checks</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">We use Lambda@Edge functions (code that runs at the CloudFront edge) to check if a private file request has a valid signed cookie before forwarding to S3. This means resume downloads are validated at the CDN level without a round-trip to our API.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-api-gw">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(167,139,250,0.1);">🔀</div>
+      <div><div class="comp-name">API Gateway</div><div class="comp-tagline">AWS API Gateway HTTP API · JWT Auth · Rate Limiting</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">The API Gateway is the single front door for all REST API calls. Every mobile and web client talks to one URL: <code style="font-family:'Fira Code';font-size:12px;color:var(--w1)">api.talentbridge.in</code>. Behind that URL, API Gateway handles four things automatically so none of our microservices need to: (1) <strong>JWT validation</strong> — checks Cognito tokens before forwarding. (2) <strong>Rate limiting</strong> — 100 req/s per corporate IP. (3) <strong>Routing</strong> — /v1/jobs/* goes to Job Service, /v1/messages/* goes to Messaging Service. (4) <strong>Logging</strong> — every request logged to CloudWatch with latency, status code, and user ID.</div>
+      <div class="comp-section-label">VPC Link — private networking</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.65;">API Gateway connects to our ECS Fargate containers via a VPC Link — a private network tunnel. Our microservice containers have no public IP addresses. They are completely unreachable from the internet except through the API Gateway. This is a critical security boundary.</p>
+      <div class="comp-section-label">Can we replace API Gateway?</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">Yes — Kong, Nginx Plus, or AWS App Mesh are alternatives. For 10 engineers, managed API Gateway eliminates an entire ops burden. At 10x scale we might migrate to Kong for more control over advanced routing and plugin ecosystem.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-ws-api">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(167,139,250,0.1);">⚡</div>
+      <div><div class="comp-name">WebSocket API</div><div class="comp-tagline">AWS API Gateway WebSocket · Redis Pub/Sub · Real-time</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">REST APIs are request-response — the client asks, the server answers. But for live chat and instant notifications, the server needs to push data to the client without being asked. That requires WebSockets — a persistent, bidirectional connection.<br><br>The architecture challenge: we have multiple Messaging Service containers running in parallel. If a recruiter's message arrives at Container A, but the candidate's WebSocket connection is held by Container B — Container A has no way to reach that connection. We solve this with <strong>Redis Pub/Sub</strong> as a shared message bus between containers. Container A publishes to Redis channel <code style="font-family:'Fira Code';font-size:12px;color:var(--w1)">user:{candidate_id}</code> → all containers subscribe → Container B picks it up and pushes to the candidate's connection.</div>
+      <div class="comp-section-label">Connection lifecycle</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">On connect → Lambda stores {connectionId, userId} in DynamoDB. On message → look up target userId's connectionId → send via API Gateway Management API. On disconnect → Lambda deletes the record. Max idle timeout is 2 hours; clients send heartbeat pings every 60 seconds to stay alive.</p>
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#fb923c;margin-bottom:10px;margin-top:28px;">── Microservices Layer ──</div>
+
+  <div class="comp-block" id="comp-msg-svc">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(251,146,60,0.1);">💬</div>
+      <div><div class="comp-name">Messaging Service</div><div class="comp-tagline">NestJS · DynamoDB · Redis Rate Limiting · Idempotency</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">The most complex service. It handles two very different use cases: <strong>campaign sends</strong> (one recruiter → up to 300K candidates at once) and <strong>1-on-1 conversations</strong> (threaded back-and-forth between recruiter and candidate).<br><br>Before any message is dispatched, three Redis checks happen atomically in a single Lua script transaction:<br>1. Has this corporate exceeded their daily/monthly quota?<br>2. Has this specific candidate been contacted by this company in the last 30 days?<br>3. Is this candidate's account in "paused" mode?<br><br>All three pass → message enters the send queue. Any fail → logged with reason, no message sent. This protects both the candidate's experience and our revenue model integrity.</div>
+      <div class="comp-section-label">Campaign fan-out architecture</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.65;">When a recruiter fires a campaign to 5,000 candidates, Messaging Service doesn't send all 5,000 messages synchronously — that would timeout. Instead, it writes one "campaign job" record to DynamoDB, publishes a <code style="font-family:'Fira Code';font-size:12px">campaign_dispatch_requested</code> event to SQS, and returns immediately to the recruiter with "Campaign queued." A separate worker pool picks up the job and sends in batches of 500, throttled to 500 msg/sec to prevent downstream notification overload.</p>
+      <div class="comp-section-label">Idempotency — no duplicate messages</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">Network retries can cause the same API call to execute twice. We prevent double-sends by computing an idempotency key = SHA256(org_id + candidate_id + campaign_id + date). Before inserting any message, we check if this key exists in Redis. If yes, skip. If no, insert and store the key for 24 hours.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-profile-svc">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(251,146,60,0.1);">👤</div>
+      <div><div class="comp-name">Profile Service + AI Resume Parser</div><div class="comp-tagline">NestJS · S3 · AWS Bedrock · ClamAV · OpenSearch</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">When a candidate uploads their resume, the following pipeline executes asynchronously:<br><br><strong>Step 1:</strong> File arrives via multipart form → ClamAV virus scan → if infected, reject immediately<br><strong>Step 2:</strong> If clean → write original to S3 with versioning enabled<br><strong>Step 3:</strong> S3 Event Notification fires → Lambda pushes to SQS → Profile Service worker picks up<br><strong>Step 4:</strong> AWS Bedrock (Claude 3) parses the PDF: extracts skills, education, experience into structured JSON<br><strong>Step 5:</strong> Structured data written to PostgreSQL; profile_updated event fired<br><strong>Step 6:</strong> Search Service picks up event → indexes candidate in OpenSearch<br><br>Total time from upload to appearing in recruiter search: under 30 seconds for 95% of resumes.</div>
+      <div class="comp-section-label">Why Bedrock and not a custom ML model?</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">Training a custom NLP model for resume parsing requires 50K+ labeled examples and an ML engineer. With 10 engineers, using a foundation model via API is 10x faster to ship. Cost per parse is ~$0.002 — for 300K users each parsing once, that's ₹50K. Fully acceptable. We can train a fine-tuned model later when we have labeled data from parsed resumes.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-event-bus">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(52,211,153,0.1);">📨</div>
+      <div><div class="comp-name">Event Bus — SQS + SNS + EventBridge</div><div class="comp-tagline">AWS SNS · SQS · EventBridge · Dead Letter Queues</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">This is the architectural principle that makes TalentBridge scalable: <strong>services communicate through events, not direct API calls.</strong><br><br>Here's a concrete example. When Messaging Service sends a campaign message, it does NOT call Notification Service, Analytics Service, and Billing Service directly. That would create tight coupling — if any one of them is slow or down, the message send would fail.<br><br>Instead: Messaging Service publishes one event to SNS topic <code style="font-family:'Fira Code';font-size:12px">message_sent</code>. SNS fans this out to three SQS queues simultaneously. Each service has its own queue. If Analytics Service is down for 30 minutes, those events simply pile up in its SQS queue and drain when it recovers. No data is lost. The recruiter's message was still delivered.</div>
+      <div class="comp-section-label">Dead Letter Queues (DLQ)</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.65;">Every SQS queue has a DLQ. If a message fails processing 3 times (e.g. a bug causes a crash), it moves to the DLQ instead of being deleted. CloudWatch alarms on DLQ depth > 0 immediately alert the on-call engineer. Nothing is silently lost.</p>
+      <div class="comp-section-label">EventBridge for scheduled work</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">Some work is time-triggered, not event-triggered: quota resets at midnight, weekly digest emails every Sunday, campaign sends at scheduled time. EventBridge Scheduler handles all of this — it's a serverless cron service. No EC2 instance running a cron job that can fail silently.</p>
+    </div>
+  </div>
+
+  <!-- DATA STORES -->
+  <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#f472b6;margin-bottom:10px;margin-top:28px;">── Data Layer ──</div>
+
+  <div class="comp-block" id="comp-postgres">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(244,114,182,0.1);">🐘</div>
+      <div><div class="comp-name">Aurora PostgreSQL — Primary Database</div><div class="comp-tagline">AWS Aurora · Multi-AZ · RDS Proxy · Read Replicas</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">The central relational database. All structured, transactional data lives here: organizations (1,000 corporate clients), users (recruiters + candidates), jobs, campaigns, billing subscriptions, invoices, and audit logs.<br><br><strong>Why Aurora over standard PostgreSQL?</strong> Aurora is AWS's drop-in PostgreSQL-compatible engine but with 3–5x better write throughput and automatic Multi-AZ failover in under 30 seconds. If the primary database instance fails, Aurora automatically promotes a replica with no code change needed.<br><br><strong>RDS Proxy</strong> sits between our microservices and Aurora. Without it: 8 services × 5 Fargate tasks each × 10 DB connections = 400 connections just at baseline. Aurora's max_connections is around 5,000 but each connection uses ~10MB of RAM. RDS Proxy multiplexes thousands of application connections into a small pool of real database connections.</div>
+      <div class="comp-section-label">Can we migrate to another database?</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0;line-height:1.65;">Migrating from PostgreSQL to MySQL would be a 2-month effort. To NoSQL (MongoDB) would require fundamental data model redesign — 6+ months. This is a high-switching-cost decision, which is why we chose it carefully. PostgreSQL's JSONB columns, array types, and full-text search mean we can store some flexible data without a separate NoSQL store for the first few years.</p>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-redis">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(244,114,182,0.1);">🔴</div>
+      <div><div class="comp-name">ElastiCache Redis — Three Jobs in One</div><div class="comp-tagline">Session Cache · Rate Limits · WebSocket Pub/Sub</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">Redis does three completely different jobs in our architecture — each critical:<br><br><strong>Job 1 — Session Cache:</strong> After the API Gateway validates a JWT, the Auth Service needs to look up the user's permissions. If we hit PostgreSQL for every API call, the DB would be overwhelmed. Redis stores {user_id → permissions object} with a 15-minute TTL. Cache hit rate is ~99% — almost no DB reads for auth.<br><br><strong>Job 2 — Rate Limit Counters:</strong> Redis INCR command is atomic — it increments a counter and returns the new value in a single operation, with no race condition possible even across 10 simultaneous servers. We use this for message quota enforcement. Every send does: INCR quota:{org_id}:{date} — if result > limit, reject.<br><br><strong>Job 3 — WebSocket Pub/Sub:</strong> As explained in the WebSocket section — multiple server instances share a Redis pub/sub channel to route messages to the correct connection.</div>
+    </div>
+  </div>
+
+  <div class="comp-block" id="comp-dynamo">
+    <div class="comp-header" onclick="toggleComp(this)">
+      <div class="comp-icon" style="background:rgba(244,114,182,0.1);">⚡</div>
+      <div><div class="comp-name">DynamoDB — Messages & High-Velocity Data</div><div class="comp-tagline">AWS DynamoDB · Partition Key · Sort Key · GSI · TTL</div></div>
+      <div class="comp-toggle">▾</div>
+    </div>
+    <div class="comp-body">
+      <div class="comp-desc">DynamoDB is a NoSQL key-value + document store. We use it specifically for data with very high write volume and simple, predictable access patterns — primarily the messages table.<br><br><strong>Why not store messages in PostgreSQL?</strong> If 300K candidates each exchange 20 messages with recruiters, that's 6 million message rows. PostgreSQL handles this fine. But at 10x scale (3M users × 20 messages = 60M rows), PostgreSQL table scans become a problem. DynamoDB scales horizontally to billions of rows with consistent millisecond latency by design.<br><br><strong>Data model:</strong> Partition key = conversation_id (ensures all messages in a thread are on the same physical server), Sort key = timestamp#message_id (enables fetching messages in chronological order efficiently). GSI on sender_id for "messages I sent" view.</div>
+    </div>
+  </div>
+
+  <!-- TECH STACK TABLE -->
+  <div class="divider"></div>
+  <div class="section-eyebrow">Tech Stack</div>
+  <h3 style="font-size:22px;font-weight:800;margin-bottom:8px;letter-spacing:-0.5px;">Full Stack — Every Choice, Every Reason</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">Including what we'd switch to and how painful that migration would be.</p>
+
+  <table class="tech-table">
+    <thead><tr><th>Technology</th><th>Used For</th><th>Why This</th><th>Alternative</th><th>Migration Cost</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><div class="tech-name">Next.js 14</div><div class="tech-alt">React framework</div></td>
+        <td>Corporate & Candidate Web</td>
+        <td><span class="why-chip">SSR + CSR hybrid</span><span class="why-chip">Huge ecosystem</span><span class="why-chip">Fast DX</span></td>
+        <td>Remix, SvelteKit, Nuxt</td>
+        <td><span class="migrate-chip">2–3 months</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">Swift / SwiftUI</div><div class="tech-alt">iOS native</div></td>
+        <td>iOS candidate app</td>
+        <td><span class="why-chip">APNs reliability</span><span class="why-chip">Battery efficiency</span><span class="why-chip">Smooth UX</span></td>
+        <td>Flutter, React Native</td>
+        <td><span class="migrate-chip">4–5 months</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">Kotlin / Compose</div><div class="tech-alt">Android native</div></td>
+        <td>Android candidate app</td>
+        <td><span class="why-chip">FCM reliability</span><span class="why-chip">70% India market</span><span class="why-chip">WorkManager</span></td>
+        <td>Flutter, React Native</td>
+        <td><span class="migrate-chip">4–5 months</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">NestJS</div><div class="tech-alt">Node.js framework</div></td>
+        <td>All 8 microservices</td>
+        <td><span class="why-chip">TypeScript native</span><span class="why-chip">Decorator DI</span><span class="why-chip">Consistent across team</span></td>
+        <td>FastAPI (Python), Go Fiber, Spring Boot</td>
+        <td><span class="migrate-chip" style="background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.3);color:var(--red);">6–9 months HIGH</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">Aurora PostgreSQL</div><div class="tech-alt">AWS managed</div></td>
+        <td>All relational data</td>
+        <td><span class="why-chip">ACID guarantees</span><span class="why-chip">Multi-AZ</span><span class="why-chip">Rich query language</span></td>
+        <td>MySQL, CockroachDB, PlanetScale</td>
+        <td><span class="migrate-chip">2–3 months (MySQL), 6M+ (NoSQL)</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">DynamoDB</div><div class="tech-alt">AWS managed</div></td>
+        <td>Messages, sessions, device tokens</td>
+        <td><span class="why-chip">Infinite scale</span><span class="why-chip">Single-digit ms latency</span><span class="why-chip">Serverless</span></td>
+        <td>MongoDB, Cassandra</td>
+        <td><span class="migrate-chip">3–4 months</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">ElastiCache Redis</div><div class="tech-alt">AWS managed</div></td>
+        <td>Cache, rate limits, pub/sub</td>
+        <td><span class="why-chip">Sub-ms operations</span><span class="why-chip">Atomic INCR</span><span class="why-chip">Pub/Sub built-in</span></td>
+        <td>Memcached (limited), Dragonfly</td>
+        <td><span class="migrate-chip">1–2 months</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">AWS OpenSearch</div><div class="tech-alt">Elasticsearch-compatible</div></td>
+        <td>Candidate + job search</td>
+        <td><span class="why-chip">Full-text search</span><span class="why-chip">Faceted filtering</span><span class="why-chip">Managed by AWS</span></td>
+        <td>Typesense, Meilisearch, Algolia</td>
+        <td><span class="migrate-chip">2–3 months</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">AWS SQS + SNS</div><div class="tech-alt">Managed queues</div></td>
+        <td>Async event bus</td>
+        <td><span class="why-chip">Zero ops overhead</span><span class="why-chip">Unlimited scale</span><span class="why-chip">DLQ built-in</span></td>
+        <td>Kafka (MSK), RabbitMQ</td>
+        <td><span class="migrate-chip">3–4 months (Kafka at 10x scale)</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">ECS Fargate</div><div class="tech-alt">Serverless containers</div></td>
+        <td>Running all services</td>
+        <td><span class="why-chip">No EC2 management</span><span class="why-chip">Auto-scaling</span><span class="why-chip">Per-task billing</span></td>
+        <td>Kubernetes (EKS), Lambda, App Runner</td>
+        <td><span class="migrate-chip" style="background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.3);color:var(--red);">EKS migration: 3–4 months MEDIUM</span></td>
+      </tr>
+      <tr>
+        <td><div class="tech-name">AWS Bedrock</div><div class="tech-alt">Foundation models</div></td>
+        <td>Resume parsing, AI matching</td>
+        <td><span class="why-chip">No ML ops</span><span class="why-chip">Claude 3 quality</span><span class="why-chip">AWS-native billing</span></td>
+        <td>OpenAI GPT-4, Google Vertex, Hugging Face</td>
+        <td><span class="migrate-chip">1 month (API swap)</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="info-box green">
+    <div class="ib-icon">💡</div>
+    <div><strong>Key architectural principle:</strong> Every technology in our stack is either (a) a managed AWS service requiring zero operational overhead, or (b) a widely-adopted open standard. This was a deliberate constraint for a 10-engineer team — we cannot afford to run and tune our own Kafka cluster, Kubernetes nodes, or ML infrastructure. As the team doubles, we revisit Kafka and EKS.</div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════════════ WORK 2 ═══════════════════ -->
+<div id="page-work2" class="page w2">
+<div class="container">
+
+  <div class="section-eyebrow">Work 2 · Scale & Challenges</div>
+  <h2 class="section-title">What Breaks When <span>10x Growth</span><br>Hits Our Platform</h2>
+  <p class="section-sub">Current state: 1,000 corporate clients, 3,00,000 users. Future state: 10,000 clients, 30,00,000+ users. Here is every challenge, which service it breaks, how it degrades user experience, and the solution we propose.</p>
+
+  <div class="info-box orange">
+    <div class="ib-icon">📈</div>
+    <div><strong>Scale assumption:</strong> 10x corporates = 10,000 clients. Several times users = ~30L–50L candidates. Message volume grows non-linearly — more corporate clients means more campaigns, so messages could grow 20–30x. Peak periods (campus hiring season: Oct–Jan) will see 5x normal load concentration.</div>
+  </div>
+
+  <!-- CHALLENGE 1 -->
+  <div class="challenge-block">
+    <div class="challenge-header">
+      <div class="ch-num" style="background:rgba(248,113,113,0.12);color:var(--red);">01</div>
+      <div>
+        <div class="ch-category" style="color:var(--red)">Database Layer</div>
+        <div class="ch-title">Aurora PostgreSQL Connection Exhaustion & Query Degradation</div>
+        <div class="ch-impact">At 10x scale, connection pooling breaks down and read-heavy analytics queries compete with write transactions. User experience: slow API responses (5s+), intermittent 503 errors on job search and profile loads.</div>
+      </div>
+      <span class="sev sev-crit">CRITICAL</span>
+    </div>
+    <div class="challenge-body">
+      <div class="ch-prob-label">Specific Problems</div>
+      <div class="ch-problems">
+        <div class="ch-problem">At 10x scale, 80 Fargate service tasks × 10 DB connections each = 800 connections. Aurora Serverless v2 handles this but costs escalate rapidly. RDS Proxy becomes a bottleneck at this volume. <strong>Impact: intermittent connection timeouts for recruiter dashboard.</strong></div>
+        <div class="ch-problem">Analytics Service and Reporting Service run complex GROUP BY and JOIN queries across millions of rows. These long-running reads lock shared buffer pages and compete with write transactions from Job Service and Messaging Service. <strong>Impact: campaign sends slow down during report generation.</strong></div>
+        <div class="ch-problem">The candidates table grows from 3L to 30L+ rows. Index scans on skills[] (array column) become progressively slower. <strong>Impact: recruiter skill filter searches degrade from 80ms to 2s+.</strong></div>
+        <div class="ch-problem">Schema migrations (ALTER TABLE) on multi-million row tables lock the table for seconds to minutes. Deploying a hotfix during business hours can cause downtime. <strong>Impact: scheduled deployment windows become risky.</strong></div>
+      </div>
+      <div class="ch-sol-label">Proposed Solutions</div>
+      <div class="ch-solutions">
+        <div class="ch-solution"><strong>RDS Proxy + dedicated read replicas:</strong> Route all SELECT queries from Analytics, Search sync, and reporting to read replicas. Writes go to primary. This immediately halves primary DB load. Add 2 read replicas in different AZs.</div>
+        <div class="ch-solution"><strong>Move analytics queries to Redshift entirely:</strong> All historical queries (> 7 days old) hit Redshift Serverless, not Aurora. Aurora only answers real-time operational queries. This architectural split reduces Aurora read pressure by ~60%.</div>
+        <div class="ch-solution"><strong>Database sharding by org_id for messaging data:</strong> At 10M+ messages/month, partition the messages table. Vertical partitioning first: move large text columns to a separate archive table after 90 days.</div>
+        <div class="ch-solution"><strong>Online schema migrations via pg-osc or pgroll:</strong> Use shadow table migrations — create new table, copy data in background, atomic rename. Zero-downtime ALTER TABLE at any scale.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHALLENGE 2 -->
+  <div class="challenge-block">
+    <div class="challenge-header">
+      <div class="ch-num" style="background:rgba(251,146,60,0.12);color:#fb923c;">02</div>
+      <div>
+        <div class="ch-category" style="color:#fb923c">Messaging & Campaign Dispatch</div>
+        <div class="ch-title">Campaign Fan-out Overload — SQS Queue Backup & Notification Storms</div>
+        <div class="ch-impact">If 500 corporates each launch a campaign simultaneously during campus season, dispatching 500 × 5,000 = 2.5M messages into SQS in one burst. The downstream notification workers, email delivery, and push services get overwhelmed. User experience: messages arrive hours late, push notifications delivered in batches instead of real-time.</div>
+      </div>
+      <span class="sev sev-crit">CRITICAL</span>
+    </div>
+    <div class="challenge-body">
+      <div class="ch-prob-label">Specific Problems</div>
+      <div class="ch-problems">
+        <div class="ch-problem">SQS standard queue can handle millions of messages, but the Notification Service consumers (Fargate tasks) have a finite processing rate. At 20x message volume, the queue depth grows faster than workers can drain it. <strong>Impact: candidates receive "new opportunity" notifications 4–8 hours after the recruiter sent them — destroying the real-time promise.</strong></div>
+        <div class="ch-problem">FCM and APNs have rate limits per sender. If Notification Service tries to fire 2M push notifications in 30 minutes, FCM will throttle and start dropping notifications with no retry guarantee. <strong>Impact: up to 30% of push notifications silently not delivered.</strong></div>
+        <div class="ch-problem">AWS SES has a default sending rate of 200 emails/second per account. At 10x scale, a single large campaign could hit this limit. <strong>Impact: email notifications for candidates delayed by hours or rate-limit errors.</strong></div>
+        <div class="ch-problem">Redis quota counters (INCR operations) become a hot key if 1,000 concurrent worker threads all increment the same org's counter simultaneously. <strong>Impact: Redis CPU spikes, cache latency degrades globally for all other operations.</strong></div>
+      </div>
+      <div class="ch-sol-label">Proposed Solutions</div>
+      <div class="ch-solutions">
+        <div class="ch-solution"><strong>Campaign dispatch scheduling with rate governor:</strong> Introduce a Campaign Scheduler Service that distributes sends across a time window. A campaign of 10,000 sends is spread over 20 minutes at 500 msg/min. Recruiter sees a progress bar. This prevents burst overload entirely.</div>
+        <div class="ch-solution"><strong>Auto-scaling Notification Service workers:</strong> Configure ECS Service Auto Scaling to trigger on SQS queue depth. When queue > 10,000 messages, spin up additional Fargate tasks within 60 seconds. Set max tasks = 50 to cap cost.</div>
+        <div class="ch-solution"><strong>FCM batch API + back-pressure:</strong> Use FCM's batch send endpoint (1,000 devices per request). Implement a token bucket rate limiter within Notification Service to stay under FCM's 600K messages/minute limit. Use SES dedicated IPs with higher throughput limits (request quota increase to 2,000/sec).</div>
+        <div class="ch-solution"><strong>Redis counter sharding:</strong> Instead of one key per org, use 10 sharded counter keys (quota:{org_id}:shard:{0-9}) and sum them for reads. Writes are distributed across shards, eliminating the hot key problem. Read frequency is 100x lower than writes so summing 10 keys on read is acceptable.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHALLENGE 3 -->
+  <div class="challenge-block">
+    <div class="challenge-header">
+      <div class="ch-num" style="background:rgba(250,204,21,0.12);color:var(--gold);">03</div>
+      <div>
+        <div class="ch-category" style="color:var(--gold)">Search & Discovery</div>
+        <div class="ch-title">OpenSearch Cluster Degradation During Peak Campus Season</div>
+        <div class="ch-impact">October to January is campus hiring season. All 10,000 corporates run searches simultaneously. OpenSearch cluster gets overloaded. Recruiter candidate search goes from 80ms to 8s+. The entire value proposition of "find the right candidate instantly" breaks.</div>
+      </div>
+      <span class="sev sev-high">HIGH</span>
+    </div>
+    <div class="challenge-body">
+      <div class="ch-prob-label">Specific Problems</div>
+      <div class="ch-problems">
+        <div class="ch-problem">3M candidate documents × complex faceted filter queries (skills[], graduation_year, location, CGPA range) = high query cost per search. 10,000 corporates searching simultaneously = 100K queries/minute during peak. <strong>Impact: search timeouts, recruiter frustration, likely churn.</strong></div>
+        <div class="ch-problem">When 300K new graduates register for the platform at the start of the year, a bulk re-indexing operation causes cluster "yellow" state (shard relocation) — during which search results are incomplete. <strong>Impact: newly registered candidates invisible to recruiters for up to 6 hours.</strong></div>
+        <div class="ch-problem">Index mapping changes (adding new fields like "availability_date") require a full reindex. With 3M documents, this takes 4–6 hours during which the old mapping is live but new fields aren't searchable. <strong>Impact: feature releases gated behind 6-hour maintenance windows.</strong></div>
+      </div>
+      <div class="ch-sol-label">Proposed Solutions</div>
+      <div class="ch-solutions">
+        <div class="ch-solution"><strong>Pre-scale OpenSearch before campus season:</strong> Add dedicated master nodes (3) and increase data node count from 6 to 18 in September. Use OpenSearch UltraWarm nodes for older graduate data (2022–2023 batch) — they're cheaper and accessed less. Scale back down in February.</div>
+        <div class="ch-solution"><strong>Search result caching with Redis:</strong> Cache the top-50 most common recruiter search queries (e.g. "React developer 2025 Bangalore") in Redis with 5-minute TTL. ~40% of recruiter searches hit these cached results — 40% reduction in OpenSearch load with minimal stale data risk.</div>
+        <div class="ch-solution"><strong>Index aliases for zero-downtime reindex:</strong> All search queries go through an alias (candidates_active) pointing to the current index. Reindex to a new index in background → when complete, atomically flip alias. Zero downtime, zero incomplete results. Already designed in our architecture, just needs discipline to use.</div>
+        <div class="ch-solution"><strong>Separate read/write OpenSearch domains:</strong> At 10x scale, create a dedicated "write" domain that receives real-time indexing events, and a "search" domain that receives snapshots every 5 minutes. Completely isolates indexing load from query load.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHALLENGE 4 -->
+  <div class="challenge-block">
+    <div class="challenge-header">
+      <div class="ch-num" style="background:rgba(96,165,250,0.12);color:var(--blue);">04</div>
+      <div>
+        <div class="ch-category" style="color:var(--blue)">WebSocket & Real-time</div>
+        <div class="ch-title">WebSocket Scaling — Connection Limits & Redis Pub/Sub Bottleneck</div>
+        <div class="ch-impact">At 30L users, if even 5% are active simultaneously, that's 1.5 lakh concurrent WebSocket connections. AWS API Gateway WebSocket limits and Redis pub/sub throughput become hard ceilings. Impact: typing indicators stop working, message delivery falls back to polling, real-time feel disappears.</div>
+      </div>
+      <span class="sev sev-high">HIGH</span>
+    </div>
+    <div class="challenge-body">
+      <div class="ch-prob-label">Specific Problems</div>
+      <div class="ch-problems">
+        <div class="ch-problem">AWS API Gateway WebSocket has a default limit of 500 concurrent connections per route per account (can be raised to 10K per region, or more via support request). But this is a hard ceiling that requires planning. <strong>Impact: new users get connection refused errors during peak hours.</strong></div>
+        <div class="ch-problem">Redis pub/sub with millions of channels (one per user) on a single Redis cluster creates memory pressure. Publishing to 1.5L simultaneous channels per minute saturates Redis CPU. <strong>Impact: message delivery latency goes from 100ms to 3–5 seconds, making chat feel broken.</strong></div>
+        <div class="ch-problem">Mobile users on 2G/3G connections drop and reconnect WebSocket frequently. Each reconnect costs a Lambda invocation (connect handler) and DynamoDB write. 1.5L users on mobile = potentially millions of reconnect events per hour. <strong>Impact: Lambda concurrency limits hit; DynamoDB write throttling.</strong></div>
+      </div>
+      <div class="ch-sol-label">Proposed Solutions</div>
+      <div class="ch-solutions">
+        <div class="ch-solution"><strong>Migrate to dedicated WebSocket infrastructure:</strong> At 10x scale, replace AWS API Gateway WebSocket with a dedicated real-time service using Socket.io on ECS Fargate + Network Load Balancer. This gives full control over connection limits, reconnection logic, and horizontal scaling. Sticky sessions keep each user's connection on the same server instance.</div>
+        <div class="ch-solution"><strong>Redis Cluster with pub/sub sharding by user_id:</strong> Shard Redis Cluster across 6 nodes. Route pub/sub channels by consistent hash of user_id — each Redis node handles 1/6th of users. Scale to 18 nodes if needed with no code changes.</div>
+        <div class="ch-solution"><strong>Hybrid push model for mobile:</strong> Mobile users do not hold persistent WebSocket connections. Instead, use native FCM/APNs push (which was designed for mobile reliability) for mobile users and reserve WebSocket only for web browser users who are actively looking at the app. This reduces active connections by ~60%.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHALLENGE 5 -->
+  <div class="challenge-block">
+    <div class="challenge-header">
+      <div class="ch-num" style="background:rgba(52,211,153,0.12);color:var(--teal);">05</div>
+      <div>
+        <div class="ch-category" style="color:var(--teal)">Compliance & Data Privacy</div>
+        <div class="ch-title">DPDP Act Compliance at Scale — Consent, Data Deletion & Audit</div>
+        <div class="ch-impact">India's Digital Personal Data Protection Act (DPDP) 2023 requires explicit consent management, right to data erasure, and audit trails. At 3M users, a compliance failure is not a bug — it is a regulatory penalty of up to ₹250 crore. This affects every service that touches user data.</div>
+      </div>
+      <span class="sev sev-crit">CRITICAL</span>
+    </div>
+    <div class="challenge-body">
+      <div class="ch-prob-label">Specific Problems</div>
+      <div class="ch-problems">
+        <div class="ch-problem">When a candidate requests account deletion, data exists in 6 places: PostgreSQL (profile), DynamoDB (messages), S3 (resume), OpenSearch (search index), Redis (cache), and potentially Redshift (analytics). A partial deletion is a compliance violation. <strong>Impact: DPDP penalty exposure, regulatory investigation.</strong></div>
+        <div class="ch-problem">Consent was collected at registration with a single checkbox. DPDP requires granular consent — separate consent for each purpose (marketing messages, profile visibility, data sharing with third parties). Retroactive consent re-collection from 3M users is operationally complex. <strong>Impact: forced re-consent flow disrupts user experience; non-consenting users must be paused from all corporate access.</strong></div>
+        <div class="ch-problem">Corporate recruiters accessing candidate profiles constitutes "data processing." At 10,000 corporates and 3M candidates, audit log volume becomes enormous — potentially 50M+ access events/month. Storing and querying these efficiently is a data engineering challenge. <strong>Impact: compliance team cannot demonstrate lawful basis of processing during an audit.</strong></div>
+      </div>
+      <div class="ch-sol-label">Proposed Solutions</div>
+      <div class="ch-solutions">
+        <div class="ch-solution"><strong>Centralized delete orchestrator service:</strong> Build a dedicated Data Deletion Service that listens for account_delete_requested events. It fans out sub-tasks to each data store with a saga pattern — if any deletion fails, it retries. Completion confirmation written to immutable audit log. SLA: full deletion within 30 days (DPDP requirement).</div>
+        <div class="ch-solution"><strong>Consent management system (CMS) as a first-class service:</strong> Build or buy a consent ledger. Every data access event records: who accessed what, under which consent basis, at what timestamp. We recommend OneTrust or a custom consent microservice backed by an immutable append-only PostgreSQL audit table.</div>
+        <div class="ch-solution"><strong>PII tokenization in analytics layer:</strong> Before any data enters Redshift or the data lake, replace PII (name, email, phone) with stable pseudonymous tokens. Mapping table stored separately with strict access controls. Analytics team sees behavior data, not identity data. This massively reduces DPDP scope for the analytics layer.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHALLENGE 6 -->
+  <div class="challenge-block">
+    <div class="challenge-header">
+      <div class="ch-num" style="background:rgba(167,139,250,0.12);color:var(--w3);">06</div>
+      <div>
+        <div class="ch-category" style="color:var(--w3)">Cost & Infrastructure Economics</div>
+        <div class="ch-title">AWS Costs Growing Faster Than Revenue at 10x Scale</div>
+        <div class="ch-impact">At 10x scale, AWS costs can grow super-linearly if not actively managed — particularly Bedrock (AI), OpenSearch, and Fargate compute. Without cost engineering, AWS spend could reach ₹1–2 Cr/month, compressing margins dangerously.</div>
+      </div>
+      <span class="sev sev-high">HIGH</span>
+    </div>
+    <div class="challenge-body">
+      <div class="ch-prob-label">Specific Problems</div>
+      <div class="ch-problems">
+        <div class="ch-problem">AWS Bedrock resume parsing: 30L candidates × 3 parses each × $0.003/parse = $27,000 (~₹22L) per year just for AI parsing. At 10x: ₹2.2 Cr/year. <strong>Impact: AI feature becomes uneconomical without engineering optimization.</strong></div>
+        <div class="ch-problem">OpenSearch 18-node cluster (scaled for peak season) costs ~$8,000/month even during off-season when load is 20% of peak. <strong>Impact: over-provisioned infrastructure burning money in February–September.</strong></div>
+        <div class="ch-problem">ECS Fargate tasks running 24/7 for all 8 services at baseline capacity = $3,000–5,000/month. During campaign send spikes, auto-scaling adds tasks that run for 30–60 minutes. Poor scaling policies can leave tasks running unnecessarily. <strong>Impact: Fargate cost spikes unpredictably each month.</strong></div>
+      </div>
+      <div class="ch-sol-label">Proposed Solutions</div>
+      <div class="ch-solutions">
+        <div class="ch-solution"><strong>Bedrock call optimization — cache embeddings:</strong> Store candidate profile embeddings in pgvector (PostgreSQL extension). Only call Bedrock when a profile changes. For 3M candidates with low update frequency, cache hit rate could reach 90%, reducing Bedrock costs by 10x.</div>
+        <div class="ch-solution"><strong>OpenSearch auto-scaling + UltraWarm for cold data:</strong> Use OpenSearch Auto-Tune and schedule scale-down to 6 nodes in Feb–Sep. Move 2022–2023 batch graduates (less searched) to UltraWarm nodes which cost 90% less than hot storage. Estimated savings: $4,000–5,000/month in off-season.</div>
+        <div class="ch-solution"><strong>Fargate Spot + reserved instances strategy:</strong> Use Fargate Spot (up to 70% cheaper) for non-critical workloads like Analytics Service and batch processing. Buy 1-year Savings Plans for baseline Fargate usage of Auth, Job, Profile services. This combination can reduce compute costs by 40–50%.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════════════ WORK 3 ═══════════════════ -->
+<div id="page-work3" class="page w3">
+<div class="container">
+
+  <div class="section-eyebrow">Work 3 · Team Growth</div>
+  <h2 class="section-title">From 10 to <span>20 Engineers</span>:<br>Opportunities & Pitfalls</h2>
+  <p class="section-sub">Doubling a team is not just twice the output — it's a fundamentally different way of working. Here's everything that will change, break, and improve.</p>
+
+  <!-- CURRENT PAIN POINTS -->
+  <div class="section-eyebrow" style="margin-top:0;">Current State — What We're Struggling With Now at 10 Members</div>
+  <h3 style="font-size:20px;font-weight:800;margin-bottom:8px;letter-spacing:-0.4px;">Honest Assessment: The 10-Engineer Bottlenecks</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">These are the real friction points that slow down our current team every week.</p>
+
+  <div class="team-challenge">
+    <div class="tc-head">
+      <div class="tc-icon">🎯</div>
+      <div><div class="tc-title">Context Overload — Every Engineer Touches Too Many Services</div><div class="tc-sub">Current reality: each engineer "owns" 2–3 services</div></div>
+    </div>
+    <div class="tc-body">
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>With 10 engineers across 8 microservices + 4 client apps + ops/infra, each person's cognitive load is extremely high. An engineer might be the only person who understands both the Billing Service internals AND the iOS push notification flow. When they're sick or on leave, work stops. This is the <strong>bus factor problem</strong> — if any one engineer is hit by a metaphorical bus, the team is stuck.</div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>Code reviews are slow because there are only 1–2 people who understand a service deeply enough to give meaningful feedback. Reviews become rubber stamps rather than actual quality checks. Bugs that should be caught in review make it to production.</div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>Onboarding a new engineer takes 6–8 weeks because there's no team specialization — they need to understand the entire system before being productive. The ramp-up documentation is sparse because nobody has time to write it.</div></div>
+    </div>
+  </div>
+
+  <div class="team-challenge">
+    <div class="tc-head">
+      <div class="tc-icon">🚀</div>
+      <div><div class="tc-title">Deployment Anxiety — No One is Fully Confident Shipping</div><div class="tc-sub">Current reality: releases are infrequent and high-risk</div></div>
+    </div>
+    <div class="tc-body">
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>With no dedicated QA or DevOps engineer, every developer is responsible for testing their own code and managing deployments. This leads to "I'll release this on Friday at 6pm" thinking — which is exactly when you don't want releases.</div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>We don't have enough people to maintain comprehensive test coverage. The Messaging Service has &lt;40% test coverage because the two engineers who built it are always pulled onto new features. A regression in quota enforcement could cost the company both money and user trust.</div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>Infrastructure-as-code (Terraform/CDK) exists but is partially documented. Only 2 engineers fully understand the AWS setup. If they leave, recreating the environment from scratch would take weeks and likely have gaps.</div></div>
+    </div>
+  </div>
+
+  <div class="team-challenge">
+    <div class="tc-head">
+      <div class="tc-icon">📱</div>
+      <div><div class="tc-title">Mobile Development is Perpetually Behind Backend</div><div class="tc-sub">Current reality: iOS and Android lag 3–4 sprints behind web</div></div>
+    </div>
+    <div class="tc-body">
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>We have 1 iOS engineer and 1 Android engineer. Both are skilled but every new backend feature requires native mobile implementation. When the backend ships a new feature (e.g. campaign scheduling), the web dashboard gets it immediately, but the mobile apps lag 3–4 weeks. <strong>70% of users are on mobile — this lag is a product problem.</strong></div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>The iOS engineer is also responsible for App Store submissions, TestFlight management, push certificate renewals, and crash reporting. This operational overhead leaves &lt;60% of their time for actual feature development.</div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>No mobile-specific performance testing. We don't know how the app behaves on a 2016 budget Android device with 2GB RAM. User reports of crashes on low-end devices are triaged slowly because there's no one dedicated to mobile platform reliability.</div></div>
+    </div>
+  </div>
+
+  <div class="team-challenge">
+    <div class="tc-head">
+      <div class="tc-icon">🔒</div>
+      <div><div class="tc-title">Security & Compliance Work Falls Through the Cracks</div><div class="tc-sub">Current reality: security reviews are informal and infrequent</div></div>
+    </div>
+    <div class="tc-body">
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>No engineer is designated as the security champion. Dependency updates (npm audit, pip-audit) are done inconsistently. We have 3 known moderate-severity CVEs in production packages that haven't been updated because "no one has time."</div></div>
+      <div class="tc-item"><div class="tc-bullet">⚠</div><div>DPDP compliance tasks (consent management, deletion audit trails) were designed architecturally but not fully implemented. The deletion orchestrator exists as a design doc, not working code. With 3L users, the risk is currently manageable. At 30L users, this becomes existential.</div></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- TRANSITION CHALLENGES -->
+  <div class="section-eyebrow">The Transition — What Breaks When Team Doubles</div>
+  <h3 style="font-size:20px;font-weight:800;margin-bottom:8px;letter-spacing:-0.4px;">Challenges That Will Arise During 10 → 20 Growth</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">Adding 10 engineers is not additive — it introduces coordination costs, cultural shifts, and process demands that can slow the team down before they speed it up.</p>
+
+  <div class="card-grid-2" style="margin-bottom:32px;">
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:10px;">🏗</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;color:var(--w3)">Architecture Ownership Ambiguity</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px;">With 10 engineers, everyone roughly knows what everyone else is doing. With 20, it becomes unclear who "owns" the event bus design decisions, who approves changes to the DynamoDB schema, or who makes the call on replacing OpenSearch with Typesense.</p>
+      <div class="info-box purple" style="margin-bottom:0;padding:10px 12px;">
+        <div class="ib-icon" style="font-size:14px;">✓</div>
+        <div style="font-size:12px;"><strong>Solution:</strong> Establish a lightweight Architecture Decision Record (ADR) process. Any significant technical decision gets a 1-page doc with context, decision, and consequences. Engineers own their service's ADRs. Tech Lead/Principal approves cross-service decisions.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:10px;">🔀</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;color:var(--w3)">Merge Conflicts & Integration Hell</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px;">20 engineers working on the same monorepo or even a multi-repo setup creates merge conflict frequency. Multiple engineers working on the API Gateway routes, the shared TypeScript types package, or the DynamoDB table design will step on each other.</p>
+      <div class="info-box purple" style="margin-bottom:0;padding:10px 12px;">
+        <div class="ib-icon" style="font-size:14px;">✓</div>
+        <div style="font-size:12px;"><strong>Solution:</strong> Trunk-based development with feature flags. Short-lived branches (max 2 days). Each service in its own repository with published contracts (OpenAPI spec). No engineer touches another service's repo without a cross-team RFC.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:10px;">💬</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;color:var(--w3)">Communication Overhead Explosion</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px;">Metcalfe's Law: communication channels grow as n²/2. 10 engineers = 45 potential communication paths. 20 engineers = 190 paths. Daily standups become 30-minute status meetings. Decisions that took one Slack message now require a scheduled meeting between three teams.</p>
+      <div class="info-box purple" style="margin-bottom:0;padding:10px 12px;">
+        <div class="ib-icon" style="font-size:14px;">✓</div>
+        <div style="font-size:12px;"><strong>Solution:</strong> Team-of-teams structure (see Phase 2 below). Two-pizza rule: no team larger than 8 people. Async-first communication. Weekly cross-team sync limited to 30 minutes.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:10px;">🎓</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;color:var(--w3)">Onboarding 10 New Engineers Simultaneously</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px;">Hiring 10 engineers at once means 10 people asking the same questions, getting different answers from different senior engineers, and creating 10 different mental models of the system. Inconsistent onboarding creates technical debt immediately.</p>
+      <div class="info-box purple" style="margin-bottom:0;padding:10px 12px;">
+        <div class="ib-icon" style="font-size:14px;">✓</div>
+        <div style="font-size:12px;"><strong>Solution:</strong> Before hiring starts, invest 4 weeks in writing the Engineering Handbook: system overview, local dev setup (< 30 min), contribution guide, service ownership map, and "gotchas" document. Buddy system: each new hire paired with senior engineer for 4 weeks.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:10px;">⚙️</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;color:var(--w3)">CI/CD Pipeline Becomes a Bottleneck</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px;">With 10 engineers, our GitHub Actions pipeline runs maybe 20–30 times/day. With 20, it runs 60–100 times/day. Shared pipeline queues create wait times of 20–30 minutes. Engineers lose flow waiting for CI to pass. Tests that took 8 minutes now block 20 people.</p>
+      <div class="info-box purple" style="margin-bottom:0;padding:10px 12px;">
+        <div class="ib-icon" style="font-size:14px;">✓</div>
+        <div style="font-size:12px;"><strong>Solution:</strong> Invest in CI/CD infrastructure before hiring. Migrate to a parallelized test runner (Vitest parallel, pytest-xdist). Dedicated GitHub Actions runner instances. Target: < 5 minutes from push to green. Cache aggressively (node_modules, Docker layers).</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:10px;">📊</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;color:var(--w3)">Inconsistent Engineering Standards</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:12px;">10 engineers from different backgrounds → 10 different ways to write error handling, logging, and API response formats. At 20 engineers across specialized teams, this divergence accelerates. A recruiter-facing bug requires reading code from 3 different services — each written in a different style.</p>
+      <div class="info-box purple" style="margin-bottom:0;padding:10px 12px;">
+        <div class="ib-icon" style="font-size:14px;">✓</div>
+        <div style="font-size:12px;"><strong>Solution:</strong> Publish and enforce: (1) NestJS service template with standard error handling, structured logging, healthcheck endpoint, and observability. (2) ESLint + Prettier rules committed to every repo. (3) PR checklist enforced in GitHub requiring test coverage % to not decrease.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- GROWTH ROADMAP -->
+  <div class="section-eyebrow">The Opportunity — How 20 Engineers Transforms the Product</div>
+  <h3 style="font-size:20px;font-weight:800;margin-bottom:8px;letter-spacing:-0.4px;">What Becomes Possible That Wasn't Before</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:28px;">With the right team structure, doubling headcount should more than double output — because specialists eliminate context-switching overhead and enable deeper work.</p>
+
+  <!-- TEAM STRUCTURE -->
+  <div class="card" style="margin-bottom:24px;">
+    <div style="font-size:14px;font-weight:800;margin-bottom:16px;color:var(--w3);">Proposed 20-Member Team Structure</div>
+    <div class="card-grid-3">
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+        <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--w3);margin-bottom:8px;">Team 1 · Platform (5 engineers)</div>
+        <div style="font-size:12px;line-height:1.8;color:var(--muted);">
+          1× Tech Lead / Principal Engineer<br>
+          1× Backend (Auth, Billing, API Gateway)<br>
+          1× Backend (Job Service, Search Service)<br>
+          1× DevOps / Platform Engineer<br>
+          1× Data Engineer (Redshift, Firehose)
+        </div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+        <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--w3);margin-bottom:8px;">Team 2 · Messaging Core (5 engineers)</div>
+        <div style="font-size:12px;line-height:1.8;color:var(--muted);">
+          1× Team Lead<br>
+          2× Backend (Messaging Svc, Notif Svc)<br>
+          1× iOS Engineer<br>
+          1× Android Engineer
+        </div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+        <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--w3);margin-bottom:8px;">Team 3 · Product & AI (5 engineers)</div>
+        <div style="font-size:12px;line-height:1.8;color:var(--muted);">
+          1× Team Lead<br>
+          1× Frontend (Corporate Web)<br>
+          1× Frontend (Candidate Web)<br>
+          1× ML / AI Engineer<br>
+          1× Full Stack (Profile Svc + AI pipeline)
+        </div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;grid-column:1/-1;">
+        <div style="font-family:'Fira Code',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--w3);margin-bottom:8px;">Shared Roles (5 engineers)</div>
+        <div style="font-size:12px;line-height:1.8;color:var(--muted);display:flex;gap:32px;flex-wrap:wrap;">
+          <span>1× Engineering Manager (you)</span>
+          <span>1× QA / Test Engineer (currently missing — critical hire)</span>
+          <span>1× Security Engineer (currently missing — critical hire)</span>
+          <span>1× Product Designer (UX/UI)</span>
+          <span>1× Reliability Engineer (SRE)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BENEFITS TIMELINE -->
+  <div class="section-eyebrow" style="margin-top:8px;">Long-term Benefits</div>
+  <h3 style="font-size:18px;font-weight:800;margin-bottom:20px;letter-spacing:-0.3px;">How a Larger Team Builds a More Robust Product</h3>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+      <div class="tl-phase">Month 1–2 · Foundation</div>
+      <div class="tl-title">First Critical Hires: QA Engineer + SRE</div>
+      <div class="tl-body">The single highest-value hire is a dedicated QA engineer. Currently zero engineers have dedicated testing responsibility. A QA engineer introduces automated E2E tests (Playwright for web, XCUITest for iOS, Espresso for Android), catches regressions before production, and builds the test infrastructure that enables the rest of the team to ship with confidence. The SRE takes over monitoring, on-call rotation design, and SLO definition — freeing developers from 2AM alerts.</div>
+      <div class="tl-tags"><span class="tl-tag">+QA Engineer</span><span class="tl-tag">+SRE</span><span class="tl-tag">Automated E2E tests</span><span class="tl-tag">On-call rotation formalized</span></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+      <div class="tl-phase">Month 2–4 · Specialization</div>
+      <div class="tl-title">Mobile Parity — iOS & Android Match Web Feature Velocity</div>
+      <div class="tl-body">With 2 iOS + 2 Android engineers (vs. current 1+1), we finally have the capacity to match web feature velocity on mobile. This means new features ship to all 4 platforms simultaneously rather than mobile lagging 3–4 weeks. For a platform where 70% of users are on mobile, this is transformative for product quality. The second mobile engineer on each platform also gives us proper code review — currently mobile code ships with single-person review.</div>
+      <div class="tl-tags"><span class="tl-tag">Feature parity iOS/Android/Web</span><span class="tl-tag">Proper mobile code review</span><span class="tl-tag">Mobile performance testing</span></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+      <div class="tl-phase">Month 3–6 · Security & Compliance</div>
+      <div class="tl-title">Security Engineer Closes DPDP Compliance Gaps</div>
+      <div class="tl-body">A dedicated security engineer does what we've been postponing: dependency audits on a fixed schedule, penetration testing before major releases, implementation of the Data Deletion Service, DPDP consent management system, and security training for the rest of the team. They own the "shift left" culture — security reviews happen in design, not after deployment. This protects the company from the regulatory risk that grows with every new user we onboard.</div>
+      <div class="tl-tags"><span class="tl-tag">DPDP compliance implemented</span><span class="tl-tag">Penetration testing</span><span class="tl-tag">Dependency audit cadence</span><span class="tl-tag">Security in CI/CD</span></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+      <div class="tl-phase">Month 4–8 · AI & Differentiation</div>
+      <div class="tl-title">Dedicated ML Engineer Transforms the AI Features</div>
+      <div class="tl-body">Currently our AI is "call Bedrock API and hope for the best." A dedicated ML engineer can: fine-tune a smaller model specifically on Indian resume formats (dramatically better parsing quality), build a proprietary candidate-job matching model trained on our actual hire data, implement bias detection in matching algorithms, and reduce Bedrock API costs by 80% through a self-hosted smaller model for common cases. This is the feature that creates a defensible competitive moat — AI matching that gets better as we accumulate more hire outcome data.</div>
+      <div class="tl-tags"><span class="tl-tag">Fine-tuned resume parser</span><span class="tl-tag">Proprietary matching model</span><span class="tl-tag">Bias detection</span><span class="tl-tag">AI cost reduction 80%</span></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+      <div class="tl-phase">Month 6–12 · Platform Reliability</div>
+      <div class="tl-title">Data Engineer Unlocks Business Intelligence the Company Doesn't Have Today</div>
+      <div class="tl-body">Today, the analytics dashboard shows basic metrics (sent, opened, replied). A data engineer builds the pipelines that answer questions the business desperately needs: Which companies have the highest hire conversion? Which candidate skills have the highest response rate? What is the optimal time-of-day to send campaign messages? Which colleges produce candidates that get hired fastest? These insights drive better product decisions, better recruiter behavior, and make TalentBridge's analytics dashboard itself a competitive product feature.</div>
+      <div class="tl-tags"><span class="tl-tag">dbt data models</span><span class="tl-tag">Business intelligence dashboards</span><span class="tl-tag">Hire outcome analytics</span><span class="tl-tag">Recruiter success scoring</span></div>
+    </div>
+  </div>
+
+  <div class="info-box green">
+    <div class="ib-icon">🎯</div>
+    <div>
+      <strong>The key insight for the interview:</strong> Going from 10 to 20 engineers is not about "twice the features." It's about <strong>eliminating the four critical single points of failure</strong> in our current team: no dedicated QA, no dedicated security, no dedicated mobile bandwidth, and no dedicated ML/data capability. Each of these gaps is currently a risk to the product. The growth plan fills each gap with a specialist who can build what generalists never had time to build properly.
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+/* ══════════════════════════════
+   NAVIGATION
+══════════════════════════════ */
+function showPage(id) {
+  document.getElementById('hero').style.display = 'none';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+
+  if (id === 'hero') {
+    document.getElementById('hero').style.display = 'flex';
+    document.querySelector('[data-work="0"]').classList.add('active');
+  } else {
+    const page = document.getElementById('page-' + id);
+    if (page) { page.classList.add('active'); window.scrollTo(0,0); }
+    const workNum = id.replace('work','');
+    const tab = document.querySelector(`[data-work="${workNum}"]`);
+    if (tab) tab.classList.add('active');
+  }
+}
+
+// Activate overview tab on load
+document.querySelector('[data-work="0"]').classList.add('active');
+
+/* ══════════════════════════════
+   COMPONENT ACCORDIONS
+══════════════════════════════ */
+function toggleComp(header) {
+  const body = header.nextElementSibling;
+  const toggle = header.querySelector('.comp-toggle');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+}
+
+/* ══════════════════════════════
+   SCROLL TO COMPONENT
+══════════════════════════════ */
+function scrollToComp(id) {
+  showPage('work1');
+  setTimeout(() => {
+    const el = document.getElementById('comp-' + id);
+    if (el) {
+      el.scrollIntoView({ behavior:'smooth', block:'center' });
+      // Auto-open it
+      const header = el.querySelector('.comp-header');
+      const body = el.querySelector('.comp-body');
+      const toggle = el.querySelector('.comp-toggle');
+      if (!body.classList.contains('open')) {
+        body.classList.add('open');
+        toggle.classList.add('open');
+      }
+      // Pulse highlight
+      el.style.borderColor = 'rgba(79,255,176,0.5)';
+      setTimeout(() => el.style.borderColor = '', 1800);
+    }
+  }, 100);
+}
+
+/* ══════════════════════════════
+   HERO BUTTON → SHOW PAGE
+══════════════════════════════ */
+// Hero buttons already have onclick handlers inline
+</script>
+</body>
+</html>

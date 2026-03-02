@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — System Architecture v4</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ── DARK THEME (default) ── */
+:root {
+  --void:#04050b;--deep:#080b15;--surf:#0e1220;--surf2:#141826;--surf3:#1a2034;
+  --line:rgba(255,255,255,0.055);--line2:rgba(255,255,255,0.1);
+  --txt:#d8deee;--muted:#6b7a99;--dim:#2a3148;
+  --node-lbl:#d8deee;
+  --c-user:#06b6d4;--c-client:#38bdf8;--c-edge:#a78bfa;--c-svc:#f97316;
+  --c-bus:#10b981;--c-data:#ec4899;--c-ext:#eab308;--c-ops:#94a3b8;
+  --panel:390px;
+  --svg-bg:#04050b;
+  /* pill colors */
+  --pill-err-bg:rgba(239,68,68,.07);--pill-err-border:rgba(239,68,68,.18);--pill-err-txt:#fca5a5;--pill-err-lbl:#ef4444;
+  --pill-ok-bg:rgba(16,185,129,.06);--pill-ok-border:rgba(16,185,129,.15);--pill-ok-txt:#6ee7b7;--pill-ok-lbl:#10b981;
+  /* guide panel hover */
+  --gpl-hover:rgba(255,255,255,.025);--gpl-active:rgba(255,255,255,.04);
+}
+/* ── LIGHT THEME ── */
+:root.light {
+  /* Crisp white canvas, clean slate */
+  --void:#f7f8fc;--deep:#ffffff;--surf:#f0f1f7;--surf2:#e8eaf3;--surf3:#dfe2ef;
+  --line:rgba(15,23,58,0.07);--line2:rgba(15,23,58,0.13);
+  --txt:#0f1736;--muted:#64718f;--dim:#e0e3f0;
+  --node-lbl:#0f1736;
+  /* Vivid accent palette tuned for white backgrounds */
+  --c-user:#0284c7;   /* sky-600 */
+  --c-client:#2563eb; /* blue-600 */
+  --c-edge:#7c3aed;   /* violet-600 */
+  --c-svc:#ea580c;    /* orange-600 */
+  --c-bus:#059669;    /* emerald-600 */
+  --c-data:#db2777;   /* pink-600 */
+  --c-ext:#d97706;    /* amber-600 */
+  --c-ops:#475569;    /* slate-600 */
+  --panel:390px;
+  --svg-bg:#f7f8fc;
+  /* pill colors adapted for light */
+  --pill-err-bg:rgba(220,38,38,.06);--pill-err-border:rgba(220,38,38,.20);--pill-err-txt:#991b1b;--pill-err-lbl:#dc2626;
+  --pill-ok-bg:rgba(5,150,105,.07);--pill-ok-border:rgba(5,150,105,.22);--pill-ok-txt:#065f46;--pill-ok-lbl:#059669;
+  /* guide panel hover */
+  --gpl-hover:rgba(0,0,0,.03);--gpl-active:rgba(0,0,0,.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:'IBM Plex Sans',sans-serif;background:var(--void);color:var(--txt);transition:background .3s,color .3s;}
+#bar{height:50px;background:var(--deep);border-bottom:1px solid var(--line2);display:flex;align-items:center;padding:0 14px;gap:8px;flex-shrink:0;z-index:300;position:relative;}
+.logo{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;color:var(--txt);white-space:nowrap;}
+.logo em{color:var(--c-svc);font-style:normal;}
+.sep{width:1px;height:22px;background:var(--line2);flex-shrink:0;}
+#legend{display:flex;gap:2px;align-items:center;}
+.ll{display:flex;align-items:center;gap:4px;font-size:10px;font-family:'IBM Plex Mono',monospace;
+    color:var(--muted);cursor:pointer;padding:3px 7px;border-radius:4px;transition:all .15s;white-space:nowrap;}
+.ll:hover,.ll.on{color:var(--txt);background:var(--surf2);}
+.ll.on{outline:1px solid currentColor;}
+.ld{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.bar-r{margin-left:auto;display:flex;gap:5px;align-items:center;flex-shrink:0;}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:9.5px;padding:4px 10px;border-radius:4px;cursor:pointer;
+     border:1px solid var(--line2);background:var(--surf3);color:var(--txt);transition:all .15s;white-space:nowrap;}
+.btn:hover{border-color:rgba(249,115,22,.5);color:var(--c-svc);}
+.btn.active{background:rgba(249,115,22,.15);border-color:var(--c-svc);color:var(--c-svc);}
+.btn-shot{background:rgba(6,182,212,.08);border-color:rgba(6,182,212,.3);color:var(--c-user);}
+.btn-shot:hover{background:rgba(6,182,212,.18);}
+.btn-guide{background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.3);color:var(--c-edge);}
+.btn-guide:hover{background:rgba(167,139,250,.18);}
+#wrap{flex:1;display:flex;overflow:hidden;}
+#cw{flex:1;position:relative;overflow:hidden;cursor:grab;transition:margin-right .3s ease;}
+#cw:active{cursor:grabbing;}
+#cw.shifted{margin-right:var(--panel);}
+#arch{position:absolute;top:0;left:0;width:100%;height:100%;}
+.nd{cursor:pointer;transition:filter .15s;}
+.nd:hover{filter:brightness(1.08) drop-shadow(0 0 6px rgba(120,120,200,.18));}
+.nd.sel{filter:brightness(1.15) drop-shadow(0 0 10px rgba(120,120,200,.28));}
+.nd.dim{opacity:.12;}
+/* PANEL */
+#panel{width:var(--panel);background:var(--deep);border-left:1px solid var(--line2);
+       position:fixed;right:0;top:50px;bottom:0;z-index:200;
+       transform:translateX(100%);transition:transform .3s cubic-bezier(.16,1,.3,1);
+       display:flex;flex-direction:column;overflow:hidden;}
+#panel.open{transform:translateX(0);}
+.ph{padding:16px 16px 12px;border-bottom:1px solid var(--line);flex-shrink:0;position:relative;}
+.pt{font-size:10px;font-family:'IBM Plex Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;}
+.pn{font-size:15px;font-weight:700;margin-bottom:2px;line-height:1.2;}
+.ps{font-size:10.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+.pc{position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;
+    background:var(--surf2);border:1px solid var(--line2);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);transition:all .15s;}
+.pc:hover{color:var(--txt);}
+.pb{flex:1;overflow-y:auto;padding:12px 16px 18px;scrollbar-width:thin;scrollbar-color:var(--surf3) transparent;}
+.psl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:12px 0 5px;}
+.pdesc{font-size:12px;line-height:1.75;color:var(--txt);}
+.pchips{display:flex;flex-wrap:wrap;gap:4px;}
+.pch{font-family:'IBM Plex Mono',monospace;font-size:9.5px;padding:2px 7px;border-radius:3px;border:1px solid;}
+.pconns{display:flex;flex-direction:column;gap:4px;}
+.pci{display:flex;align-items:center;gap:7px;font-size:11px;padding:5px 7px;
+     background:var(--surf2);border-radius:4px;border-left:2px solid;cursor:pointer;transition:background .12s;}
+.pci:hover{background:var(--surf3);}
+.pills{display:flex;flex-direction:column;gap:5px;}
+.pill-i{font-size:11px;line-height:1.6;padding:7px 9px;background:var(--pill-err-bg);border:1px solid var(--pill-err-border);border-radius:4px;color:var(--pill-err-txt);}
+.pill-f{font-size:11px;line-height:1.6;padding:7px 9px;background:var(--pill-ok-bg);border:1px solid var(--pill-ok-border);border-radius:4px;color:var(--pill-ok-txt);}
+.pill-i strong{display:block;font-size:9.5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.5px;text-transform:uppercase;color:var(--pill-err-lbl);margin-bottom:1px;}
+.pill-f strong{display:block;font-size:9.5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.5px;text-transform:uppercase;color:var(--pill-ok-lbl);margin-bottom:1px;}
+/* LAYER GUIDE PANEL */
+#gpanel{width:var(--panel);background:var(--deep);border-left:1px solid var(--line2);
+        position:fixed;right:0;top:50px;bottom:0;z-index:200;
+        transform:translateX(100%);transition:transform .3s cubic-bezier(.16,1,.3,1);
+        display:flex;flex-direction:column;overflow:hidden;}
+#gpanel.open{transform:translateX(0);}
+.gph{padding:14px 16px 10px;border-bottom:1px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;}
+.gpt{font-size:12.5px;font-weight:700;}
+.gpb{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--surf3) transparent;}
+.gpl{border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s;}
+.gpl:hover{background:var(--gpl-hover);}
+.gpl.active{background:var(--gpl-active);}
+.gplh{display:flex;align-items:center;gap:9px;padding:12px 16px;}
+.gpld{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.gpln{font-size:12.5px;font-weight:700;}
+.gpls{font-size:9.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:1px;}
+.gpla{margin-left:auto;font-size:10px;color:var(--muted);transition:transform .2s;}
+.gpla.open{transform:rotate(180deg);}
+.gpd{display:none;padding:0 16px 14px;}
+.gpd.open{display:block;}
+.gpdesc{font-size:11.5px;line-height:1.7;color:var(--muted);margin-bottom:10px;}
+.gpflow{background:var(--surf2);border-radius:6px;padding:10px 12px;margin-bottom:10px;}
+.gpft{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.gps{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:11px;line-height:1.5;}
+.gps:last-child{margin-bottom:0;}
+.gpsn{font-family:'IBM Plex Mono',monospace;font-size:8.5px;font-weight:700;padding:2px 5px;border-radius:3px;flex-shrink:0;margin-top:1px;}
+.gpci{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);}
+.gpci:last-child{border-bottom:none;}
+/* ZOOM */
+#zoom{position:absolute;bottom:12px;right:12px;display:flex;flex-direction:column;gap:3px;z-index:100;}
+#cw.shifted #zoom{right:calc(var(--panel) + 12px);}
+.zb{width:32px;height:32px;background:var(--surf);border:1px solid var(--line2);border-radius:5px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:700;
+    font-family:'IBM Plex Mono',monospace;color:var(--txt);transition:all .15s;}
+.zb:hover{background:var(--surf3);border-color:var(--c-svc);}
+#zlvl{font-size:8.5px;cursor:default;pointer-events:none;}
+/* TOAST */
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(50px);
+       background:var(--surf3);border:1px solid var(--line2);border-radius:5px;
+       padding:7px 14px;font-size:11px;font-family:'IBM Plex Mono',monospace;
+       z-index:999;opacity:0;transition:all .3s;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* TIP */
+#tip{position:fixed;background:var(--surf);border:1px solid var(--line2);border-radius:5px;
+     padding:5px 9px;font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:var(--txt);
+     pointer-events:none;z-index:999;opacity:0;transition:opacity .1s;max-width:190px;line-height:1.5;}
+#tip.show{opacity:1;}
+.btn-theme{font-size:14px;padding:4px 8px;min-width:34px;text-align:center;}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="logo">Talent<em>Bridge</em> // Architecture</div>
+  <div class="sep"></div>
+  <div id="legend">
+    <div class="ll" data-layer="user"   onclick="filterLayer('user')"  ><div class="ld" style="background:var(--c-user)"></div>End Users</div>
+    <div class="ll" data-layer="client" onclick="filterLayer('client')"><div class="ld" style="background:var(--c-client)"></div>Client Apps</div>
+    <div class="ll" data-layer="edge"   onclick="filterLayer('edge')"  ><div class="ld" style="background:var(--c-edge)"></div>Edge</div>
+    <div class="ll" data-layer="svc"    onclick="filterLayer('svc')"   ><div class="ld" style="background:var(--c-svc)"></div>Services</div>
+    <div class="ll" data-layer="bus"    onclick="filterLayer('bus')"   ><div class="ld" style="background:var(--c-bus)"></div>Event Bus</div>
+    <div class="ll" data-layer="data"   onclick="filterLayer('data')"  ><div class="ld" style="background:var(--c-data)"></div>Data</div>
+    <div class="ll" data-layer="ext"    onclick="filterLayer('ext')"   ><div class="ld" style="background:var(--c-ext)"></div>External</div>
+    <div class="ll" data-layer="ops"    onclick="filterLayer('ops')"   ><div class="ld" style="background:var(--c-ops)"></div>DevOps</div>
+  </div>
+  <div class="bar-r">
+    <button class="btn btn-theme" id="btnTheme" onclick="toggleTheme()" title="Toggle light/dark theme">🌙</button>
+    <button class="btn btn-guide" onclick="toggleGuide()">☰ Layer Guide</button>
+    <button class="btn active" id="btnAnim" onclick="toggleAnim()">▶ Live Flow</button>
+    <button class="btn" onclick="clearFilter()">◉ All</button>
+    <button class="btn" onclick="resetView()">⌖ Reset</button>
+    <button class="btn btn-shot" onclick="takeScreenshot()">📷 Screenshot</button>
+  </div>
+</div>
+<div id="wrap" style="flex:1;display:flex;height:calc(100vh - 50px);">
+<div id="cw">
+  <svg id="arch" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="zoom">
+    <div class="zb" onclick="zoom(1.2)">+</div>
+    <div class="zb" id="zlvl">100%</div>
+    <div class="zb" onclick="zoom(0.83)">−</div>
+  </div>
+</div>
+</div>
+<!-- Detail Panel -->
+<div id="panel">
+  <div class="ph">
+    <div class="pt" id="p-tag"></div>
+    <div class="pn" id="p-title"></div>
+    <div class="ps" id="p-sub"></div>
+    <div class="pc" onclick="closePanel()">✕</div>
+  </div>
+  <div class="pb" id="p-body"></div>
+</div>
+<!-- Layer Guide Panel -->
+<div id="gpanel">
+  <div class="gph">
+    <div class="gpt">🗺 Layer Guide & E2E Flow</div>
+    <div class="pc" onclick="closeGuide()" style="position:static;">✕</div>
+  </div>
+  <div class="gpb" id="gpb"></div>
+</div>
+<div id="tip"></div>
+<div id="toast">📷 Screenshot saved!</div>
+
+<script>
+// ════════════════════════════════════════════════
+// LAYER DEFINITIONS
+// ════════════════════════════════════════════════
+// ════════════════════════════════════════════
+// THEME-AWARE LAYER PALETTE
+// ════════════════════════════════════════════
+const LAYER_DEFS={
+  user:{
+    dark:{color:'#06b6d4',bg:'rgba(6,182,212,.07)',border:'rgba(6,182,212,.22)'},
+    light:{color:'#0284c7',bg:'rgba(2,132,199,.11)',border:'rgba(2,132,199,.32)'},
+    label:'End Users',
+    desc:'Real humans — corporate HR managers hiring new graduates, and job-seeking 2024/2025 batch candidates. They are the supply and demand of the TalentBridge marketplace. Everything we build exists to serve them.',
+    steps:[
+      {n:'1',t:'Recruiter opens browser / Candidate opens smartphone app'},
+      {n:'2',t:'Request leaves their device over public internet (HTTPS)'},
+      {n:'3',t:'Hits AWS CloudFront edge (nearest to their city) — static assets served from there'},
+      {n:'4',t:'Dynamic requests forwarded to API Gateway in ap-south-1 (Mumbai)'},
+      {n:'5',t:'Response arrives back in < 200ms for 95th percentile users'},
+    ],
+    connects:['recruiter','candidate'],
+  },
+  client:{
+    dark:{color:'#38bdf8',bg:'rgba(56,189,248,.07)',border:'rgba(56,189,248,.22)'},
+    light:{color:'#2563eb',bg:'rgba(37,99,235,.10)',border:'rgba(37,99,235,.30)'},
+    label:'Client Apps',
+    desc:'Four applications — Corporate Web and Candidate Web (Next.js 14), iOS (Swift/SwiftUI), Android (Kotlin/Compose). All speak REST+JWT to API Gateway and WSS for real-time. Mobile apps prioritised for native push notification reliability.',
+    steps:[
+      {n:'1',t:'User logs in → Cognito issues JWT (15 min) + refresh token (30 days)'},
+      {n:'2',t:'JWT stored in HttpOnly cookie (web) or device Keychain/Keystore (mobile)'},
+      {n:'3',t:'Every API request: Authorization: Bearer <JWT>'},
+      {n:'4',t:'Client opens WSS connection to WebSocket API → receive live events'},
+      {n:'5',t:'Token expires → silent refresh using refresh token → no user interruption'},
+    ],
+    connects:['corp-web','cand-web','ios-app','android'],
+  },
+  edge:{
+    dark:{color:'#a78bfa',bg:'rgba(167,139,250,.07)',border:'rgba(167,139,250,.22)'},
+    light:{color:'#7c3aed',bg:'rgba(124,58,237,.10)',border:'rgba(124,58,237,.30)'},
+    label:'Edge / Gateway',
+    desc:'The security perimeter. CloudFront terminates TLS and runs WAF attack detection at edge. API Gateway validates every JWT before any microservice code runs — invalid tokens are rejected here. WebSocket API manages persistent real-time connections via Redis pub/sub.',
+    steps:[
+      {n:'1',t:'Request hits CloudFront → WAF checks SQL injection / XSS / bot fingerprints'},
+      {n:'2',t:'Static asset? Serve from edge cache (30ms) — zero backend cost'},
+      {n:'3',t:'API call? → CloudFront forwards to API Gateway over AWS backbone'},
+      {n:'4',t:'API Gateway: JWT authorizer validates Cognito signature → 401 if invalid'},
+      {n:'5',t:'Valid → routes to microservice via VPC Link (private, not public internet)'},
+      {n:'6',t:'WS: connectionId stored in DynamoDB → Redis pub/sub routes messages cross-instance'},
+    ],
+    connects:['cdn','api-gateway','ws-api'],
+  },
+  svc:{
+    dark:{color:'#f97316',bg:'rgba(249,115,22,.07)',border:'rgba(249,115,22,.22)'},
+    light:{color:'#ea580c',bg:'rgba(234,88,12,.10)',border:'rgba(234,88,12,.28)'},
+    label:'Microservices',
+    desc:'Eight NestJS services on ECS Fargate. Each owns exactly one domain. They never call each other directly — only publish events to the bus. Each can be deployed, scaled, and restarted independently without affecting others.',
+    steps:[
+      {n:'1',t:'Request arrives from API Gateway with JWT claims in headers'},
+      {n:'2',t:'Service RBAC middleware checks role → Viewer cannot send campaigns'},
+      {n:'3',t:'Service reads/writes ONLY its own database — no cross-service DB access'},
+      {n:'4',t:'Service publishes domain event to SNS (e.g. message_sent, job_published)'},
+      {n:'5',t:'HTTP response returned to API Gateway → forwarded to client'},
+      {n:'6',t:'Background workers drain SQS queues for subscribed events from other services'},
+    ],
+    connects:['auth-svc','job-svc','msg-svc','profile-svc','notif-svc','billing-svc','analytics-svc','search-svc'],
+  },
+  bus:{
+    dark:{color:'#10b981',bg:'rgba(16,185,129,.07)',border:'rgba(16,185,129,.22)'},
+    light:{color:'#059669',bg:'rgba(5,150,105,.10)',border:'rgba(5,150,105,.28)'},
+    label:'Event Bus',
+    desc:'AWS SNS + SQS + EventBridge. Services publish events without knowing who listens. SNS fans out to multiple SQS queues. If a service is down, messages queue safely and drain on recovery. EventBridge fires timed events (midnight quota reset, weekly digests, scheduled campaigns).',
+    steps:[
+      {n:'1',t:'Messaging Service publishes message_sent to SNS topic'},
+      {n:'2',t:'SNS fans out to 3 SQS queues: Notification, Analytics, Billing'},
+      {n:'3',t:'Each worker independently drains its queue and processes'},
+      {n:'4',t:'Service crash? Messages pile in SQS, drain when service recovers'},
+      {n:'5',t:'3 failures → message moves to Dead Letter Queue → CloudWatch alarm fires'},
+      {n:'6',t:'EventBridge fires quota_reset at midnight, report_ready every Sunday 2AM'},
+    ],
+    connects:['sqs-sns'],
+  },
+  data:{
+    dark:{color:'#ec4899',bg:'rgba(236,72,153,.07)',border:'rgba(236,72,153,.22)'},
+    light:{color:'#db2777',bg:'rgba(219,39,119,.09)',border:'rgba(219,39,119,.28)'},
+    label:'Data Stores',
+    desc:'Six purpose-built stores. Aurora PostgreSQL for relational/transactional. DynamoDB for high-velocity messages. Redis for cache + rate limits + pub/sub. OpenSearch for full-text search. S3 for files. Redshift for analytics warehouse. Each chosen for its access pattern.',
+    steps:[
+      {n:'1',t:'Service checks Redis cache first (< 1ms) before any DB query'},
+      {n:'2',t:'Cache miss → query Aurora (read replica for analytics queries)'},
+      {n:'3',t:'File uploads → presigned S3 URL → client uploads directly → service gets S3 key'},
+      {n:'4',t:'Search updates: event → Search Service → OpenSearch re-index (< 5s eventual)'},
+      {n:'5',t:'Analytics: SQS → Kinesis Firehose → S3 Parquet → dbt → Redshift models'},
+    ],
+    connects:['postgres','dynamo','redis','opensearch','s3-store','redshift'],
+  },
+  ext:{
+    dark:{color:'#eab308',bg:'rgba(234,179,8,.07)',border:'rgba(234,179,8,.22)'},
+    light:{color:'#d97706',bg:'rgba(217,119,6,.10)',border:'rgba(217,119,6,.28)'},
+    label:'External APIs',
+    desc:'Third-party services. Stripe + Razorpay for payments. AWS SES for email. FCM for Android push. APNs for iOS push. Bedrock for AI. Twilio/MSG91 for OTP. All called only from specific microservices — never from client apps directly. Credentials in AWS Secrets Manager.',
+    steps:[
+      {n:'1',t:'All external calls originate from within VPC — clients never call 3rd parties directly'},
+      {n:'2',t:'API keys/secrets stored in AWS Secrets Manager, rotated automatically'},
+      {n:'3',t:'Payment webhooks arrive → Billing Service verifies HMAC signature before processing'},
+      {n:'4',t:'Push: Notification Service sends batch to FCM/APNs → handles stale token cleanup'},
+      {n:'5',t:'AI: Profile Service calls Bedrock async → result returned via SQS callback event'},
+    ],
+    connects:['stripe','razorpay','aws-ses','fcm','apns','bedrock','twilio'],
+  },
+  ops:{
+    dark:{color:'#94a3b8',bg:'rgba(148,163,184,.07)',border:'rgba(148,163,184,.22)'},
+    light:{color:'#475569',bg:'rgba(71,85,105,.09)',border:'rgba(71,85,105,.26)'},
+    label:'DevOps / Ops',
+    desc:'ECS Fargate for serverless containers (no EC2 management). GitHub Actions CI/CD builds images, pushes to ECR, Blue/Green deploy via CodeDeploy. Datadog APM for distributed tracing. Sentry for exception tracking. PagerDuty for on-call alerting.',
+    steps:[
+      {n:'1',t:'Engineer pushes to main → GitHub Actions CI triggers'},
+      {n:'2',t:'Tests pass → Docker image built → pushed to Amazon ECR'},
+      {n:'3',t:'ECS: new task definition registered → CodeDeploy Blue/Green swap'},
+      {n:'4',t:'Traffic: 10% → 50% → 100% with health check gates (auto-rollback on failure)'},
+      {n:'5',t:'Datadog receives metrics+logs from all Fargate tasks, traces requests E2E'},
+      {n:'6',t:'Exception in prod → Sentry alert + PagerDuty page to on-call engineer'},
+    ],
+    connects:['ecs','datadog','github-ci'],
+  },
+};
+
+// Resolve layer colors for current theme
+function getLayers(){
+  const lt=document.documentElement.classList.contains('light');
+  const out={};
+  for(const[k,v] of Object.entries(LAYER_DEFS)){
+    const p=lt?v.light:v.dark;
+    out[k]={...v,...p};
+  }
+  return out;
+}
+
+// ════════════════════════════════════════════════
+// NODE DEFINITIONS — carefully spaced on 1100×870 canvas
+// ════════════════════════════════════════════════
+const NODES=[
+  // END USERS  y=22
+  {id:'recruiter',layer:'user',  x:175,y:22,w:150,h:50,icon:'👔',label:'Corporate Recruiter',sub:'B2B · 1,000 clients/yr',
+   desc:'The paying customer. HR managers and campus recruiters from 1,000 companies. They use the Corporate Web Dashboard daily to post jobs, search candidates, run messaging campaigns, and track hire funnel analytics.',
+   tech:['Modern browser (Chrome/Edge/Firefox)','Corporate internet / VPN','Company email for SSO login'],
+   connects:['corp-web'],
+   issues:['Corporate firewalls may block WebSocket upgrades','Low digital literacy in some SME clients causes complex UI drop-off'],
+   fixes:['Auto-detect WS failure → fall back to HTTP long-polling','Progressive disclosure UI: hide advanced features behind "Advanced" toggle']},
+
+  {id:'candidate',layer:'user',  x:540,y:22,w:150,h:50,icon:'🎓',label:'Job Seeker',sub:'B2C · 3,00,000 users',
+   desc:'The supply side of the marketplace — primarily 2024/2025 batch graduates seeking jobs. 70% use Android smartphones as primary device. Low-to-mid internet speeds common. They browse jobs, receive recruiter messages, and manage their profile.',
+   tech:['Android smartphone (primary — 70%)','iOS (20%)','Browser (10%)','2G/3G/4G mobile internet'],
+   connects:['cand-web','ios-app','android'],
+   issues:['Budget Android devices (< 3GB RAM) crash on heavy JS bundles','Spotty mobile internet causes upload failures for resume PDFs'],
+   fixes:['Offline-first cache (Room DB / CoreData) — browse and compose offline','Chunked/resumable multipart upload with automatic retry on reconnect']},
+
+  // CLIENT APPS  y=110
+  {id:'corp-web', layer:'client',x:75, y:110,w:150,h:52,icon:'🖥',label:'Corporate Web',sub:'Next.js 14 · React 18',
+   desc:'B2B recruiter dashboard. SSR for public pages, CSR for authenticated dashboard. Real-time messaging via WebSocket. Campaign builder, analytics charts, billing management.',
+   tech:['Next.js 14','React 18','TypeScript','TailwindCSS','Recharts','Socket.io-client'],
+   connects:['cdn','api-gateway','ws-api'],
+   issues:['XSS via CSP misconfiguration can leak JWT token','Bundle bloat slows initial load'],
+   fixes:['HttpOnly cookie for tokens; strict Content-Security-Policy','Route-level code splitting; React.lazy; CDN prefetch hints']},
+
+  {id:'cand-web', layer:'client',x:245,y:110,w:145,h:52,icon:'💻',label:'Candidate Web',sub:'Next.js 14 · PWA',
+   desc:'Candidate portal and PWA. Job feed, inbox, resume editor, profile settings. Installable on Android home screen. Service worker for offline page caching.',
+   tech:['Next.js 14','PWA (Service Worker)','React Query','TypeScript','Framer Motion'],
+   connects:['cdn','api-gateway','ws-api'],
+   issues:['PWA install prompt unfamiliar to many users','Job feed scroll hammers search API'],
+   fixes:['Custom guided install tooltip at first visit','Intersection Observer + 500ms debounce on infinite scroll']},
+
+  {id:'ios-app',  layer:'client',x:430,y:110,w:135,h:52,icon:'📱',label:'iOS App',sub:'Swift 5.9 · SwiftUI',
+   desc:'Native iOS candidate app. APNs push for instant message delivery. CoreData for offline cache. Deep links into conversation threads. Minimum iOS 16.',
+   tech:['Swift 5.9','SwiftUI','Combine','CoreData','APNs','URLSession'],
+   connects:['api-gateway','ws-api','apns'],
+   issues:['APNs token silently expires after app reinstall','App Store review blocks emergency hotfixes (7–10 days)'],
+   fixes:['Re-register APNs token on every app foreground event','TestFlight staged rollout; server-side feature flags for emergency rollback']},
+
+  {id:'android',  layer:'client',x:585,y:110,w:140,h:52,icon:'🤖',label:'Android App',sub:'Kotlin · Jetpack Compose',
+   desc:'Native Android candidate app. FCM push notifications. WorkManager for reliable background sync. Room DB for offline support. Targets Android 8.0+, optimised for budget devices.',
+   tech:['Kotlin','Jetpack Compose','Retrofit2','FCM','Room DB','WorkManager'],
+   connects:['api-gateway','ws-api','fcm'],
+   issues:['OEM battery optimisation (Xiaomi/Oppo) kills background → missed pushes','Android fragmentation causes rendering issues on older API levels'],
+   fixes:['Battery optimisation exemption wizard on first launch','Jetpack Compose adaptive layouts; API 26 minimum; emulator matrix CI testing']},
+
+  // EDGE  y=208
+  {id:'cdn',        layer:'edge',x:65, y:208,w:160,h:52,icon:'🌐',label:'AWS CloudFront',sub:'CDN · WAF · TLS termination',
+   desc:'Global CDN with 450+ edge locations. Caches static assets (JS/CSS bundles, images). WAF blocks SQL injection, XSS, DDoS patterns before they reach backend. TLS terminates at edge. Lambda@Edge validates signed cookies for private S3 downloads.',
+   tech:['AWS CloudFront','AWS WAF (managed + custom rules)','ACM TLS certificates','Lambda@Edge','S3 Origin Shield'],
+   connects:['api-gateway','s3-store'],
+   issues:['Cache poisoning if Vary headers misconfigured','Lambda@Edge cold start adds 100–300ms latency on first hit per region'],
+   fixes:['Vary: Authorization, Accept-Language on cache key','Scheduled synthetic request every 5 minutes pre-warms Lambda@Edge in all regions']},
+
+  {id:'api-gateway',layer:'edge',x:255,y:208,w:170,h:52,icon:'🔀',label:'API Gateway',sub:'AWS HTTP API · JWT Auth · Rate Limit',
+   desc:'Single HTTPS entry point for all REST traffic. Cognito JWT authorizer validates every token — invalid = 401 before any service code runs. Routes to ECS via VPC Link (private). Per-IP rate limiting: 100 req/s corporate, 30 req/s candidate.',
+   tech:['AWS API Gateway (HTTP API)','Cognito JWT Authorizer','AWS X-Ray distributed tracing','VPC Link to ECS','CloudWatch Access Logs'],
+   connects:['auth-svc','job-svc','msg-svc','profile-svc','notif-svc','billing-svc','analytics-svc','search-svc'],
+   issues:['30s hard timeout breaks long-running AI operations','No built-in circuit breaker — slow microservice cascades timeouts to all callers'],
+   fixes:['Async via SQS + webhook callback for operations > 5s','Lambda middleware circuit breaker: fail fast + half-open retry after 30s']},
+
+  {id:'ws-api',     layer:'edge',x:455,y:208,w:160,h:52,icon:'⚡',label:'WebSocket API',sub:'AWS WS Gateway · Redis Pub/Sub',
+   desc:'Dedicated WSS endpoint for real-time: live chat, typing indicators, online presence, instant push. Connection state (connectionId → userId) stored in DynamoDB. Redis pub/sub routes events across all horizontally-scaled Fargate instances.',
+   tech:['AWS API Gateway WebSocket','Redis pub/sub (ElastiCache)','DynamoDB (connection registry)','Lambda connect/disconnect handlers'],
+   connects:['redis','msg-svc','notif-svc','dynamo'],
+   issues:['2-hour idle timeout on API Gateway WS disconnects silent users','Redis pub/sub CPU bottleneck at 100K+ concurrent connections'],
+   fixes:['Client heartbeat ping every 60s; auto-reconnect with exponential backoff (500ms → 30s)','Redis Cluster mode; shard pub/sub channels by conversation_id hash']},
+
+  // SERVICES ROW 1  y=306
+  {id:'auth-svc',    layer:'svc',x:25, y:306,w:128,h:54,icon:'🔐',label:'Auth Service',sub:'NestJS · Cognito · RBAC',
+   desc:'Issues and validates JWT via Cognito. Email/password, Google OAuth2, SAML enterprise SSO, phone OTP. RBAC: Admin/Recruiter/Viewer for corporates, Candidate for job seekers. Refresh token rotation every 15 minutes.',
+   tech:['AWS Cognito','NestJS','JWT RS256','SAML 2.0','OAuth2','Twilio OTP','RBAC middleware'],
+   connects:['postgres','redis','twilio'],
+   issues:['SAML setup delays enterprise onboarding','Refresh token in localStorage leaks via XSS'],
+   fixes:['Pre-built SAML wizard with guided setup docs','HttpOnly + Secure cookie only — never localStorage for any token']},
+
+  {id:'job-svc',     layer:'svc',x:165,y:306,w:125,h:54,icon:'💼',label:'Job Service',sub:'NestJS · PostgreSQL',
+   desc:'Job posting CRUD with Draft→Active→Closed state machine. On publish, fires job_published event → triggers search index update and candidate notifications. EventBridge auto-closes expired jobs.',
+   tech:['NestJS','TypeORM','PostgreSQL','SQS publisher','EventBridge Scheduler','S3 (JD storage)'],
+   connects:['postgres','sqs-sns','s3-store'],
+   issues:['Race condition: two recruiters edit same job simultaneously','JD text > 100KB slows PostgreSQL queries'],
+   fixes:['Optimistic locking with version column on jobs table','JD stored in S3; PostgreSQL holds only metadata and S3 key']},
+
+  {id:'msg-svc',     layer:'svc',x:302,y:306,w:130,h:54,icon:'💬',label:'Messaging Service',sub:'NestJS · DynamoDB · Redis',
+   desc:'Bulk campaign dispatch and 1-on-1 threading. Pre-flight Redis checks: quota remaining? 30-day candidate cooldown? Account paused? Idempotency key prevents duplicate sends. Fan-out via SQS worker pool throttled at 500 msg/s.',
+   tech:['NestJS','DynamoDB','Redis (quota counters)','SQS fan-out','Bull queue','Idempotency keys (SHA256)'],
+   connects:['dynamo','redis','sqs-sns'],
+   issues:['Duplicate send on network retry without idempotency','Campaign burst of 100K messages overwhelms notification workers'],
+   fixes:['Idempotency key = SHA256(org+candidate+campaign), 24h TTL in Redis','Staggered dispatch: 500 msg/s throttle; spread campaign over time window']},
+
+  {id:'profile-svc', layer:'svc',x:444,y:306,w:128,h:54,icon:'👤',label:'Profile Service',sub:'NestJS · S3 · Bedrock AI',
+   desc:'Resume upload pipeline: ClamAV virus scan → S3 → Bedrock (Claude 3) AI parser → structured JSON → PostgreSQL. Profile completeness scoring, visibility controls, preference settings.',
+   tech:['NestJS','PostgreSQL','S3','AWS Bedrock (Claude 3)','ClamAV virus scan','Sharp (image resize)','pgvector'],
+   connects:['postgres','s3-store','sqs-sns','bedrock'],
+   issues:['AI parser fails on scanned/image-based PDFs','Deleted account data persists in search index'],
+   fixes:['Fallback to manual form entry with AI confidence score warning','Cascade delete event → anonymize_candidate → remove from OpenSearch + pipeline']},
+
+  {id:'notif-svc',   layer:'svc',x:584,y:306,w:128,h:54,icon:'🔔',label:'Notification Svc',sub:'NestJS · FCM · APNs · SES',
+   desc:'Consumes events from SQS. Routes to correct channel per user preference: WebSocket (live), FCM (Android), APNs (iOS), SES (email digest). Enforces quiet hours and 5-minute dedup window via Redis.',
+   tech:['NestJS','Firebase Admin SDK','node-apn','AWS SES','Redis (dedup + freq cap)','Quiet hours logic'],
+   connects:['sqs-sns','fcm','apns','aws-ses','redis','dynamo'],
+   issues:['Stale FCM/APNs token after reinstall → silent delivery failure','Notification storm from large campaign hits FCM rate limit'],
+   fixes:['Delete token on 404/410 response from FCM/APNs; re-register on app launch','Token-bucket rate limiter in Notification Service; FCM Batch API (1K devices/request)']},
+
+  // SERVICES ROW 2  y=370
+  {id:'billing-svc',  layer:'svc',x:25, y:372,w:128,h:54,icon:'💳',label:'Billing Service',sub:'NestJS · Stripe · Razorpay',
+   desc:'Subscription plan management, message quota (Redis atomic INCR), invoice PDF generation (Puppeteer), Stripe + Razorpay. GST-compliant invoicing. Webhook retry queue for missed payment events.',
+   tech:['NestJS','Stripe API','Razorpay API','PostgreSQL','Puppeteer (PDF)','Redis atomic INCR','AWS SES (invoice)'],
+   connects:['postgres','redis','sqs-sns','stripe','razorpay','s3-store'],
+   issues:['Stripe webhook missed during downtime → plan stuck as unpaid','Quota race: two concurrent sends both pass pre-flight check'],
+   fixes:['Idempotent handler + nightly Stripe API reconciliation job','Redis MULTI/EXEC: atomic check-and-decrement in one transaction']},
+
+  {id:'analytics-svc',layer:'svc',x:165,y:372,w:130,h:54,icon:'📊',label:'Analytics Service',sub:'NestJS · Redshift · Firehose',
+   desc:'Consumes SQS events → Kinesis Firehose → S3 data lake → Redshift. Pre-computes hire funnel (delivered → opened → replied → hired). REST endpoints for dashboard charts.',
+   tech:['NestJS','AWS Redshift Serverless','Kinesis Firehose','Athena','Glue','dbt models','S3 Parquet'],
+   connects:['sqs-sns','redshift','s3-store'],
+   issues:['Redshift cold start (2–5 min) when idle → dashboard slow','PII in data lake violates DPDP Act 2023'],
+   fixes:['Redis cache for last-30d metrics; Redshift for history only','PII tokenization before Firehose; hashed IDs only in data lake']},
+
+  {id:'search-svc',   layer:'svc',x:307,y:372,w:128,h:54,icon:'🔍',label:'Search Service',sub:'NestJS · AWS OpenSearch',
+   desc:'Maintains candidate and job indices in OpenSearch. Subscribes to profile_updated and job_published events. Faceted filter: skills[], grad year, location, CGPA. Fuzzy matching, synonym expansion, semantic similarity via pgvector.',
+   tech:['NestJS','AWS OpenSearch 2.11','Elasticsearch DSL','Index aliases (zero-downtime reindex)','Synonym analyzer','pgvector cosine similarity'],
+   connects:['sqs-sns','opensearch'],
+   issues:['"JS" vs "JavaScript" returns different results — skill synonym gaps','Bulk reindex of 300K docs causes cluster yellow state (shard relocation)'],
+   fixes:['Admin-curated synonym dictionary + AI normalisation pre-index','Index aliases: reindex in background → atomic alias flip → zero downtime']},
+
+  // EVENT BUS  y=458
+  {id:'sqs-sns',layer:'bus',x:100,y:458,w:550,h:52,icon:'📨',label:'Event Bus — AWS SNS + SQS + EventBridge',sub:'Async decoupled backbone · Dead Letter Queue on every queue',
+   desc:'The backbone that decouples all services. Services publish events to SNS topics. SNS fans out to multiple SQS queues. Each service has its own queue. Service down? Messages queue safely and drain on recovery. EventBridge fires scheduled events.\n\nKey events: message_sent · job_published · profile_updated · payment_completed · campaign_dispatched · account_deleted · quota_reset · report_ready',
+   tech:['AWS SNS (fan-out)','AWS SQS (durable queues)','SQS FIFO (billing ordering)','Amazon EventBridge Scheduler','Dead-Letter Queues (DLQ)','CloudWatch DLQ depth alarm → PagerDuty'],
+   connects:['msg-svc','notif-svc','analytics-svc','billing-svc','search-svc','profile-svc','job-svc'],
+   issues:['DLQ fills silently during outage — messages lost after max retries','Standard SQS ordering not guaranteed — billing events can sequence wrong'],
+   fixes:['CloudWatch alarm: DLQ depth > 0 → immediate PagerDuty page','SQS FIFO queue for billing events; standard queue for analytics/search (ordering irrelevant)']},
+
+  // DATA STORES  y=548
+  {id:'postgres',  layer:'data',x:18, y:548,w:148,h:54,icon:'🐘',label:'Aurora PostgreSQL',sub:'Multi-AZ · RDS Proxy · Read Replica',
+   desc:'Primary relational DB. Organizations, users, jobs, campaigns, billing subscriptions, invoices, audit logs. Multi-AZ: automatic failover < 30s. RDS Proxy for connection pooling. Read replica for analytics queries.',
+   tech:['AWS Aurora PostgreSQL 15','Multi-AZ failover < 30s','RDS Proxy (connection pooler)','pgvector extension','Read replica (ap-south-1)','35-day automated snapshots'],
+   connects:['auth-svc','job-svc','billing-svc','profile-svc'],
+   issues:['Connection pool exhaustion at 10x scale (800+ concurrent connections)','Long analytics queries on primary degrade write throughput'],
+   fixes:['RDS Proxy multiplexes thousands of app connections into small real pool','Route all analytics SELECTs to read replica; monitor with pg_stat_activity']},
+
+  {id:'dynamo',    layer:'data',x:180,y:548,w:130,h:54,icon:'⚡',label:'DynamoDB',sub:'Messages · Device Tokens · Sessions',
+   desc:'High-velocity NoSQL. Messages: PK=conversation_id, SK=timestamp#msg_id. Notification delivery logs, FCM/APNs device tokens, WebSocket connectionId registry. DynamoDB Streams for CDC.',
+   tech:['AWS DynamoDB on-demand','DynamoDB Streams (CDC)','GSI on sender_id','TTL on session tokens','PITR 35-day recovery'],
+   connects:['msg-svc','notif-svc','ws-api'],
+   issues:['Hot partition on single high-volume conversation (celebrity recruiter)','Item size limit 400KB exceeded by message attachments'],
+   fixes:['PK strategy: conversation_id#shard_suffix (consistent hash for high-volume threads)','Attachments in S3; DynamoDB item stores only S3 key + metadata']},
+
+  {id:'redis',     layer:'data',x:324,y:548,w:138,h:54,icon:'🔴',label:'ElastiCache Redis',sub:'Cache · Rate Limits · Pub/Sub',
+   desc:'Three roles: (1) JWT session cache — validate token without DB hit. (2) Quota counters — atomic INCR for rate limiting. (3) WebSocket pub/sub — broadcasts messages across all Fargate instances regardless of which holds the user connection.',
+   tech:['AWS ElastiCache Redis 7','Cluster mode (6 shards)','TLS in-transit + at-rest','LUA scripts (atomic ops)','RESP3 protocol','Sentinel HA'],
+   connects:['ws-api','msg-svc','auth-svc','billing-svc','notif-svc'],
+   issues:['Memory pressure evicts quota counters → quota bypass possible','Cache stampede at midnight when all quota TTLs expire together'],
+   fixes:['noeviction policy on quota namespace; separate Redis cluster for cache vs rate limiting','TTL jitter: midnight + random 0–300s to spread expiry load']},
+
+  {id:'opensearch',layer:'data',x:476,y:548,w:138,h:54,icon:'🔎',label:'AWS OpenSearch',sub:'Candidate + Job Search Index',
+   desc:'Full-text search engine. candidates_v1: skills[], graduation_year, location, cgpa, dense_vector (AI embeddings). jobs_v1. Both versioned with index aliases for zero-downtime reindexing.',
+   tech:['AWS OpenSearch 2.11','3 dedicated master + 6 data nodes','UltraWarm (cold data, 90% cheaper)','Index aliases','Synonym analyzer','OpenSearch Dashboards'],
+   connects:['search-svc'],
+   issues:['Campus season Oct–Jan: 10K concurrent searches overload cluster','Mapping explosion from freeform skill text added without schema enforcement'],
+   fixes:['Pre-scale to 18 nodes in September; scale back February; UltraWarm for older batches','Strict mapping (dynamic: strict) + skill taxonomy dropdown + AI normalisation pre-index']},
+
+  {id:'s3-store',  layer:'data',x:628,y:548,w:120,h:54,icon:'📦',label:'AWS S3',sub:'Files · Resumes · Reports',
+   desc:'Object storage. Candidate resumes (PDF/DOCX), company logos, profile photos, invoice PDFs, campaign reports, raw event data lake. AES-256 encrypted. Versioned. Presigned URLs (15-min TTL) for private access.',
+   tech:['AWS S3 Versioning','AES-256 server-side encryption','Presigned URLs (15-min TTL)','S3 Lifecycle → Glacier (1yr+)','S3 Event Notifications → SQS','Cross-region replication'],
+   connects:['cdn','job-svc','billing-svc','profile-svc','analytics-svc'],
+   issues:['Presigned URL sharing exposes private resume to unauthorised parties','Public ACL misconfiguration = catastrophic data leak'],
+   fixes:['Signed cookies bound to IP + User-Agent; 15-min TTL maximum','AWS SCP block-public-access at account level; S3 BPA enabled by default on all buckets']},
+
+  {id:'redshift',  layer:'data',x:762,y:548,w:128,h:54,icon:'📈',label:'Redshift / Athena',sub:'Analytics Data Warehouse',
+   desc:'Long-term warehouse. Events stream via Kinesis Firehose → S3 Parquet → Glue catalog → Athena (ad-hoc) + Redshift Serverless (complex aggregations). dbt transforms raw events into hire funnel and cohort models.',
+   tech:['AWS Redshift Serverless','Kinesis Data Firehose','AWS Glue Catalog','Amazon Athena','Parquet columnar format','dbt data transformation'],
+   connects:['analytics-svc','s3-store'],
+   issues:['Redshift Serverless cold start (2–5 min) when cluster idle — dashboard slow','PII landing in data lake violates DPDP Act 2023'],
+   fixes:['Redis cache for last-30d metrics (sub-second); Redshift only for historical deep queries','PII tokenization before Firehose write; only stable hashed IDs in data lake']},
+
+  // EXTERNAL  y=644
+  {id:'stripe',  layer:'ext',x:18, y:644,w:110,h:46,icon:'💳',label:'Stripe',sub:'Global card payments',
+   desc:'Card payment processing for global + Indian corporate clients. Subscriptions, invoices, refunds. Stripe Radar for fraud. Webhooks notify Billing Service of payment events.',
+   tech:['Stripe Payments API','Stripe Billing (subscriptions)','Stripe Radar','Webhooks (HMAC signed)'],
+   connects:['billing-svc'],issues:['Webhook missed during downtime → plan stuck as unpaid'],
+   fixes:['Idempotent handler; nightly Stripe API reconciliation job to catch missed events']},
+
+  {id:'razorpay',layer:'ext',x:140,y:644,w:110,h:46,icon:'₹',label:'Razorpay',sub:'UPI · NEFT · India B2B',
+   desc:'Indian gateway for UPI, NEFT, IMPS, netbanking. Mandatory for GST-compliant B2B invoicing and government/PSU clients that cannot use international card rails.',
+   tech:['Razorpay Subscriptions','UPI Autopay mandate','Payment Links','Razorpay X (payouts)'],
+   connects:['billing-svc'],issues:['UPI Autopay mandate requires 3-step bank approval — high friction'],
+   fixes:['NEFT as fallback; mandate reminder email 3 days before charge attempt']},
+
+  {id:'aws-ses', layer:'ext',x:262,y:644,w:108,h:46,icon:'📧',label:'AWS SES',sub:'Transactional email',
+   desc:'All transactional emails: campaign outreach, OTP, invoice PDFs, weekly candidate digest. SPF + DKIM + DMARC authenticated. Dedicated IP, gradual sending warm-up.',
+   tech:['AWS SES v2','DKIM + SPF + DMARC','Dedicated IP (warmed)','Bounce + complaint webhook','Unsubscribe management'],
+   connects:['notif-svc'],issues:['New sending domain starts with poor reputation → spam folder for 30 days'],
+   fixes:['Volume warm-up: double daily volume every 3 days for 6 weeks; validate emails at registration']},
+
+  {id:'fcm',     layer:'ext',x:382,y:644,w:100,h:46,icon:'🔔',label:'FCM',sub:'Android push',
+   desc:'Firebase Cloud Messaging for Android. High-priority (wakes device) for direct messages; normal-priority for job alerts. Batch API sends 1,000 tokens per request.',
+   tech:['Firebase Admin SDK v11','FCM HTTP v1 API','Topic subscriptions','Data + Notification payloads'],
+   connects:['notif-svc','android'],issues:['Stale token after reinstall → 404 response → silent failure'],
+   fixes:['Delete token from DB on 404/410; re-register on every app foreground']},
+
+  {id:'apns',    layer:'ext',x:494,y:644,w:100,h:46,icon:'🍎',label:'APNs',sub:'iOS push',
+   desc:'Apple Push Notification service. Token-based auth (.p8 key — no certificate expiry). HTTP/2 provider API. Notification Service Extension for rich media in messages.',
+   tech:['APNs HTTP/2 Provider API','JWT .p8 key auth','Critical Alert entitlement','Rich notification extension'],
+   connects:['notif-svc','ios-app'],issues:['.p8 key leak allows push to all iOS users of the app'],
+   fixes:['Store in AWS Secrets Manager; rotate annually; never commit to Git; audit access logs']},
+
+  {id:'bedrock', layer:'ext',x:606,y:644,w:120,h:46,icon:'🤖',label:'AWS Bedrock',sub:'AI: Resume parse + Matching',
+   desc:'Foundation models for AI features: (1) Resume parsing — Claude 3 Sonnet extracts skills/education/experience from PDF into structured JSON. (2) Candidate-job matching — Titan Embeddings v2 + pgvector cosine similarity.',
+   tech:['AWS Bedrock (Claude 3 Sonnet)','Amazon Titan Embeddings v2','pgvector (cosine similarity)','Async Lambda invocation','Structured output via tool use'],
+   connects:['profile-svc'],issues:['6s API latency blocks profile creation if called synchronously','Cost scales linearly with 300K user profiles × 3 parses each'],
+   fixes:['Call Bedrock async via SQS; show "Processing resume..." skeleton to user','Cache embeddings in pgvector; only re-embed on profile change; AWS enterprise discount at scale']},
+
+  {id:'twilio',  layer:'ext',x:738,y:644,w:112,h:46,icon:'📱',label:'Twilio / MSG91',sub:'OTP SMS delivery',
+   desc:'SMS OTP for phone verification at registration and login. Twilio for international; MSG91 for India (better delivery, INR pricing, DLT compliance pre-registered).',
+   tech:['Twilio Verify API','MSG91 OTP API','DLT registered templates','Rate limit: 3 OTP/phone/hour','OTP validity: 10 minutes'],
+   connects:['auth-svc'],issues:['BSNL/Airtel DLT rejection if template not pre-approved'],
+   fixes:['Pre-register all DLT templates before launch; email OTP as fallback channel']},
+
+  // OPS  y=730
+  {id:'ecs',       layer:'ops',x:65, y:730,w:155,h:46,icon:'🐳',label:'ECS Fargate + ECR',sub:'Serverless containers · Blue/Green',
+   desc:'All 8 microservices run as Docker containers on Fargate. No EC2 management. GitHub Actions builds images → ECR → CodeDeploy Blue/Green deployment. Traffic shifts 10%→50%→100% with health check gates.',
+   tech:['AWS ECS Fargate','Amazon ECR (container registry)','AWS CodeDeploy (Blue/Green)','App Auto Scaling (CPU + queue depth)','AWS Copilot CLI'],
+   connects:['api-gateway'],issues:['Cold start 15–30s when scaling from zero'],
+   fixes:['Keep min 2 tasks always running per service; predictive scaling pre-campus season (September)']},
+
+  {id:'datadog',   layer:'ops',x:240,y:730,w:148,h:46,icon:'📡',label:'Datadog + Sentry',sub:'APM · Logs · Alerts · Error tracking',
+   desc:'Full observability. Datadog APM traces every request across all 8 services end-to-end. Log aggregation from all Fargate tasks. SLO dashboards. Sentry captures exceptions with stack traces + deploy context. PagerDuty on-call.',
+   tech:['Datadog APM (distributed tracing)','Datadog Logs (structured JSON)','Sentry (JS + Node.js errors)','PagerDuty on-call integration','AWS X-Ray','Synthetic uptime checks'],
+   connects:['api-gateway'],issues:['Alert fatigue from too many low-priority monitors → engineers ignore pages'],
+   fixes:['Tiered alerting: P1 PagerDuty (page now), P2 Slack (urgent), P3 daily digest — different severity thresholds']},
+
+  {id:'github-ci', layer:'ops',x:408,y:730,w:148,h:46,icon:'⚙️',label:'GitHub Actions CI/CD',sub:'Build · Test · Deploy pipeline',
+   desc:'CI/CD on push to main: lint → unit tests → Docker build → ECR push → ECS Blue/Green deploy. Feature branches auto-deploy to staging. Snyk scans dependencies for CVEs on every PR.',
+   tech:['GitHub Actions','Docker BuildKit (layer caching)','AWS ECR','Snyk (CVE scanning)','Jest / Vitest','Playwright E2E tests'],
+   connects:['ecs'],issues:['CI queue wait grows with 20+ engineers pushing simultaneously'],
+   fixes:['Parallel test sharding; dedicated self-hosted runners; aggressive Docker layer caching']},
+];
+
+const NM={};NODES.forEach(n=>NM[n.id]=n);
+
+// ════════════════════════════════════════════════
+// EDGES — all connections
+// ════════════════════════════════════════════════
+const EDGES=[
+  // users → clients
+  {f:'recruiter',t:'corp-web'},{f:'candidate',t:'cand-web'},{f:'candidate',t:'ios-app'},{f:'candidate',t:'android'},
+  // clients → edge
+  {f:'corp-web',t:'cdn'},{f:'cand-web',t:'cdn'},
+  {f:'corp-web',t:'api-gateway'},{f:'cand-web',t:'api-gateway'},
+  {f:'ios-app',t:'api-gateway'},{f:'android',t:'api-gateway'},
+  {f:'corp-web',t:'ws-api'},{f:'cand-web',t:'ws-api'},
+  {f:'ios-app',t:'ws-api'},{f:'android',t:'ws-api'},
+  // edge → services
+  {f:'api-gateway',t:'auth-svc'},{f:'api-gateway',t:'job-svc'},
+  {f:'api-gateway',t:'msg-svc'},{f:'api-gateway',t:'profile-svc'},
+  {f:'api-gateway',t:'notif-svc'},{f:'api-gateway',t:'billing-svc'},
+  {f:'api-gateway',t:'analytics-svc'},{f:'api-gateway',t:'search-svc'},
+  {f:'ws-api',t:'msg-svc'},{f:'ws-api',t:'notif-svc'},
+  // services → bus
+  {f:'msg-svc',t:'sqs-sns'},{f:'job-svc',t:'sqs-sns'},
+  {f:'billing-svc',t:'sqs-sns'},{f:'profile-svc',t:'sqs-sns'},
+  {f:'analytics-svc',t:'sqs-sns',d:true},{f:'search-svc',t:'sqs-sns',d:true},
+  {f:'notif-svc',t:'sqs-sns',d:true},{f:'auth-svc',t:'sqs-sns',d:true},
+  // bus → services (fan-out)
+  {f:'sqs-sns',t:'notif-svc',d:true},{f:'sqs-sns',t:'analytics-svc',d:true},{f:'sqs-sns',t:'search-svc',d:true},
+  // services → data
+  {f:'auth-svc',t:'postgres'},{f:'auth-svc',t:'redis'},
+  {f:'job-svc',t:'postgres'},{f:'job-svc',t:'s3-store'},
+  {f:'msg-svc',t:'dynamo'},{f:'msg-svc',t:'redis'},
+  {f:'profile-svc',t:'postgres'},{f:'profile-svc',t:'s3-store'},
+  {f:'billing-svc',t:'postgres'},{f:'billing-svc',t:'redis'},
+  {f:'analytics-svc',t:'redshift'},{f:'analytics-svc',t:'s3-store'},
+  {f:'search-svc',t:'opensearch'},
+  {f:'notif-svc',t:'dynamo'},{f:'notif-svc',t:'redis'},
+  {f:'ws-api',t:'redis'},{f:'ws-api',t:'dynamo'},
+  {f:'cdn',t:'s3-store'},
+  // data → data
+  {f:'redshift',t:'s3-store',d:true},
+  // services → external
+  {f:'billing-svc',t:'stripe'},{f:'billing-svc',t:'razorpay'},
+  {f:'notif-svc',t:'aws-ses'},{f:'notif-svc',t:'fcm'},{f:'notif-svc',t:'apns'},
+  {f:'profile-svc',t:'bedrock'},{f:'auth-svc',t:'twilio'},
+  // external → clients (push back)
+  {f:'fcm',t:'android',d:true},{f:'apns',t:'ios-app',d:true},
+  // ops
+  {f:'ecs',t:'api-gateway',d:true},{f:'datadog',t:'api-gateway',d:true},{f:'github-ci',t:'ecs'},
+];
+
+// ════════════════════════════════════════════════
+// RENDER ENGINE
+// ════════════════════════════════════════════════
+const SVG=document.getElementById('arch');
+const CW=document.getElementById('cw');
+let vx=-10,vy=-10,sc=0.88;
+let pan=false,ps0={x:0,y:0},vs0={x:0,y:0};
+let animOn=true,selNode=null,activeLayer=null,guideOpen=false;
+
+const MIDS={user:0,client:1,edge:2,svc:3,bus:4,data:5,ext:6,ops:7};
+
+function ns(tag,attrs={}){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const[k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  return e;
+}
+function applyVB(){
+  const W=CW.clientWidth,H=CW.clientHeight;
+  SVG.setAttribute('viewBox',`${vx} ${vy} ${W/sc} ${H/sc}`);
+  document.getElementById('zlvl').textContent=Math.round(sc*100)+'%';
+}
+
+function build(){
+  SVG.innerHTML='';
+  const LAYERS=getLayers();
+  const lt=document.documentElement.classList.contains('light');
+  // Theme-adjusted helpers
+  function boostAlpha(rgba,mult){return rgba.replace(/([\d.]+)\)$/,(_, a)=>String(Math.min(0.35,parseFloat(a)*mult))+')');}
+  function layerBg(L){return lt?boostAlpha(L.bg,5):L.bg;}
+  function layerBorder(L){return lt?boostAlpha(L.border,4):L.border;}
+  function nodeFill(L){return lt?boostAlpha(L.bg,4):L.bg;}
+  const svgBg=lt?'#f7f8fc':'#04050b';
+  SVG.style.background=svgBg;
+  const defs=ns('defs');
+  // Arrow markers
+  ['#06b6d4','#38bdf8','#a78bfa','#f97316','#10b981','#ec4899','#eab308','#64748b'].forEach((c,i)=>{
+    const m=ns('marker',{id:'arr'+i,markerWidth:'6',markerHeight:'5',refX:'6',refY:'2.5',orient:'auto'});
+    m.appendChild(ns('polygon',{points:'0 0,6 2.5,0 5',fill:c,opacity:'0.7'}));
+    defs.appendChild(m);
+  });
+  // Glow
+  const gf=ns('filter',{id:'glow',x:'-30%',y:'-30%',width:'160%',height:'160%'});
+  gf.appendChild(ns('feGaussianBlur',{in:'SourceGraphic',stdDeviation:'3.5',result:'b'}));
+  gf.appendChild(ns('feComposite',{in:'SourceGraphic',in2:'b',operator:'over'}));
+  defs.appendChild(gf);
+  SVG.appendChild(defs);
+
+  // Layer bands
+  const bands=[
+    {l:'user',  y:12,h:70},{l:'client',y:98, h:76},
+    {l:'edge',  y:198,h:76},{l:'svc',  y:290,h:152},
+    {l:'bus',   y:446,h:72},{l:'data', y:532,h:80},
+    {l:'ext',   y:628,h:74},{l:'ops',  y:714,h:74},
+  ];
+  const bg=ns('g');
+  bands.forEach(b=>{
+    const L=LAYERS[b.l];
+    bg.appendChild(ns('rect',{x:8,y:b.y,width:920,height:b.h,rx:'7',fill:layerBg(L),stroke:layerBorder(L),'stroke-width':'0.5'}));
+    const t=ns('text',{x:932,y:b.y+13,fill:L.color,'font-size':'7.5','font-family':'IBM Plex Mono,monospace','letter-spacing':'2',opacity:'0.7'});
+    t.textContent=L.label.toUpperCase();
+    bg.appendChild(t);
+  });
+  SVG.appendChild(bg);
+
+  // Edges
+  const eg=ns('g',{id:'edges'});
+  EDGES.forEach(e=>{
+    const fn=NM[e.f],tn=NM[e.t];
+    if(!fn||!tn) return;
+    const x1=fn.x+fn.w/2, y1=fn.y+fn.h;
+    const x2=tn.x+tn.w/2, y2=tn.y;
+    const cp1y=y1+(y2-y1)*0.4, cp2y=y2-(y2-y1)*0.4;
+    const d=`M${x1} ${y1} C${x1} ${cp1y},${x2} ${cp2y},${x2} ${y2}`;
+    const col=LAYERS[fn.layer]?.color||'#fff';
+    const mi=MIDS[fn.layer]??0;
+    const p=ns('path',{
+      id:`e-${e.f}-${e.t}`,d,stroke:col,'stroke-width':'0.9',fill:'none',opacity:'0.2',
+      'stroke-dasharray':e.d?'3.5,3':'none','class':`ae ef-${e.f} et-${e.t}`,'marker-end':`url(#arr${mi})`,
+    });
+    eg.appendChild(p);
+  });
+  SVG.appendChild(eg);
+  SVG.appendChild(ns('g',{id:'fdots'}));
+
+  // Nodes
+  const ng=ns('g',{id:'nodes'});
+  NODES.forEach(n=>{
+    const L=LAYERS[n.layer];
+    const g=ns('g',{class:'nd','data-id':n.id,transform:`translate(${n.x},${n.y})`});
+
+    // Define clip path for this node
+    const clipId=`clip-${n.id}`;
+    const cp=ns('clipPath',{id:clipId});
+    cp.appendChild(ns('rect',{x:'0',y:'0',width:n.w,height:n.h,rx:'6'}));
+    defs.appendChild(cp);
+
+    g.appendChild(ns('rect',{x:2,y:3,width:n.w,height:n.h,rx:'6',fill:L.color,opacity:'0.07',filter:'url(#glow)'}));
+    g.appendChild(ns('rect',{x:0,y:0,width:n.w,height:n.h,rx:'6',fill:nodeFill(L),stroke:L.color,'stroke-width':'0.9'}));
+    g.appendChild(ns('rect',{x:0,y:0,width:n.w,height:'3',rx:'6',fill:L.color,opacity:'0.85'}));
+
+    // content group with clip applied
+    const cg=ns('g',{'clip-path':`url(#${clipId})`});
+
+    const ico=ns('text',{x:'8',y:`${n.h/2+1}`,'font-size':'13','dominant-baseline':'middle'});
+    ico.textContent=n.icon;
+
+    // Label: truncate to fit node width
+    const maxLblW=n.w-34; // 27px offset + some padding
+    const lbl=ns('text',{x:'27',y:`${n.h/2-5}`,'font-size':'9.5','font-weight':'600',fill:'var(--node-lbl)','font-family':'IBM Plex Sans,sans-serif','dominant-baseline':'auto'});
+    // Truncate label string to approx fit
+    let lblTxt=n.label;
+    const approxCharW=5.5;
+    const maxChars=Math.floor(maxLblW/approxCharW);
+    if(lblTxt.length>maxChars) lblTxt=lblTxt.slice(0,maxChars-1)+'…';
+    lbl.textContent=lblTxt;
+
+    const sub=ns('text',{x:'27',y:`${n.h/2+7}`,'font-size':'7.5',fill:L.color,'font-family':'IBM Plex Mono,monospace',opacity:'0.85'});
+    // Truncate sub text too
+    let subTxt=n.sub;
+    const maxSubChars=Math.floor(maxLblW/4.5);
+    if(subTxt.length>maxSubChars) subTxt=subTxt.slice(0,maxSubChars-1)+'…';
+    sub.textContent=subTxt;
+
+    cg.appendChild(ico);cg.appendChild(lbl);cg.appendChild(sub);
+    g.appendChild(cg);
+    g.addEventListener('click',()=>selectNode(n.id));
+    g.addEventListener('mouseenter',ev=>showTip(ev,n));
+    g.addEventListener('mouseleave',hideTip);
+    ng.appendChild(g);
+  });
+  SVG.appendChild(ng);
+  applyVB();
+}
+
+// Pan/zoom
+CW.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const d=e.deltaY>0?0.9:1.11;
+  const r=CW.getBoundingClientRect();
+  const mx=(e.clientX-r.left)/sc+vx,my=(e.clientY-r.top)/sc+vy;
+  sc*=d;sc=Math.max(0.22,Math.min(3.5,sc));
+  vx=mx-(e.clientX-r.left)/sc;vy=my-(e.clientY-r.top)/sc;applyVB();
+},{passive:false});
+CW.addEventListener('mousedown',e=>{
+  if(e.target.closest('.nd')) return;
+  pan=true;ps0={x:e.clientX,y:e.clientY};vs0={x:vx,y:vy};
+});
+window.addEventListener('mousemove',e=>{
+  if(!pan) return;
+  vx=vs0.x-(e.clientX-ps0.x)/sc;vy=vs0.y-(e.clientY-ps0.y)/sc;applyVB();
+});
+window.addEventListener('mouseup',()=>pan=false);
+function zoom(f){
+  const cx=CW.clientWidth/2,cy=CW.clientHeight/2;
+  const wx=cx/sc+vx,wy=cy/sc+vy;
+  sc*=f;sc=Math.max(0.22,Math.min(3.5,sc));
+  vx=wx-cx/sc;vy=wy-cy/sc;applyVB();
+}
+function resetView(){sc=0.88;vx=-10;vy=-10;applyVB();}
+
+// Select node
+function selectNode(id){
+  const LAYERS=getLayers();
+  selNode=id;const n=NM[id];if(!n) return;const L=LAYERS[n.layer];
+  const rel=new Set([id]);
+  EDGES.forEach(e=>{if(e.f===id)rel.add(e.t);if(e.t===id)rel.add(e.f);});
+  document.querySelectorAll('.nd').forEach(g=>{
+    const nid=g.getAttribute('data-id');
+    g.classList.toggle('dim',!rel.has(nid));
+    g.classList.toggle('sel',nid===id);
+  });
+  document.querySelectorAll('.ae').forEach(p=>{
+    const r=p.classList.contains('ef-'+id)||p.classList.contains('et-'+id);
+    p.setAttribute('opacity',r?'0.85':'0.03');
+    p.setAttribute('stroke-width',r?'1.8':'0.9');
+  });
+  openPanel(n,L);
+}
+
+function openPanel(n,L){
+  const LAYERS=getLayers();
+  document.getElementById('p-tag').textContent='// '+LAYERS[n.layer].label;
+  document.getElementById('p-tag').style.color=L.color;
+  document.getElementById('p-title').textContent=n.label;
+  document.getElementById('p-title').style.color=L.color;
+  document.getElementById('p-sub').textContent=n.sub;
+  const body=document.getElementById('p-body');body.innerHTML='';
+  body.innerHTML+=`<div class="psl">What it does</div><div class="pdesc">${n.desc.replace(/\n/g,'<br><br>')}</div>`;
+  if(n.tech?.length){
+    body.innerHTML+=`<div class="psl">Technologies</div><div class="pchips">${n.tech.map(t=>`<div class="pch" style="color:${L.color};border-color:${L.border}">${t}</div>`).join('')}</div>`;
+  }
+  if(n.connects?.length){
+    const c=n.connects.map(cid=>{const cn=NM[cid];if(!cn) return '';const cl=LAYERS[cn.layer];
+      return `<div class="pci" style="border-left-color:${cl.color}" onclick="selectNode('${cid}')"><span style="font-size:13px">${cn.icon}</span><span style="flex:1">${cn.label}</span><span style="font-size:9.5px;color:${cl.color}">→</span></div>`;}).join('');
+    body.innerHTML+=`<div class="psl">Connects to</div><div class="pconns">${c}</div>`;
+  }
+  if(n.issues?.length){
+    body.innerHTML+=`<div class="psl">Known Issues</div><div class="pills">${n.issues.map((x,i)=>`<div class="pill-i"><strong>⚠ Issue ${i+1}</strong>${x}</div>`).join('')}</div>`;
+  }
+  if(n.fixes?.length){
+    body.innerHTML+=`<div class="psl">Mitigations</div><div class="pills">${n.fixes.map((x,i)=>`<div class="pill-f"><strong>✓ Fix ${i+1}</strong>${x}</div>`).join('')}</div>`;
+  }
+  document.getElementById('panel').classList.add('open');
+  CW.classList.add('shifted');
+  closeGuide();
+}
+function closePanel(){
+  document.getElementById('panel').classList.remove('open');
+  CW.classList.remove('shifted');
+  selNode=null;
+  document.querySelectorAll('.nd').forEach(g=>g.classList.remove('dim','sel'));
+  document.querySelectorAll('.ae').forEach(p=>{p.setAttribute('opacity','0.2');p.setAttribute('stroke-width','0.9');});
+}
+
+// Layer filter
+function filterLayer(layer){
+  const wasActive=activeLayer===layer;
+  activeLayer=wasActive?null:layer;
+  document.querySelectorAll('.ll').forEach(l=>l.classList.toggle('on',l.dataset.layer===activeLayer));
+  if(!activeLayer){clearFilter();return;}
+  document.querySelectorAll('.nd').forEach(g=>{
+    g.classList.toggle('dim',NM[g.getAttribute('data-id')]?.layer!==activeLayer);
+  });
+  document.querySelectorAll('.ae').forEach(p=>p.setAttribute('opacity','0.03'));
+  EDGES.forEach(e=>{
+    if(NM[e.f]?.layer===activeLayer||NM[e.t]?.layer===activeLayer){
+      const p=document.getElementById(`e-${e.f}-${e.t}`);
+      if(p) p.setAttribute('opacity','0.7');
+    }
+  });
+}
+function clearFilter(){
+  activeLayer=null;
+  document.querySelectorAll('.ll').forEach(l=>l.classList.remove('on'));
+  document.querySelectorAll('.nd').forEach(g=>g.classList.remove('dim','sel'));
+  document.querySelectorAll('.ae').forEach(p=>{p.setAttribute('opacity','0.2');p.setAttribute('stroke-width','0.9');});
+  closePanel();
+}
+
+// Animation
+const FLOWS=[
+  ['recruiter','corp-web','cdn','api-gateway','auth-svc','postgres'],
+  ['candidate','android','api-gateway','msg-svc','sqs-sns','notif-svc','fcm','android'],
+  ['candidate','ios-app','api-gateway','profile-svc','s3-store'],
+  ['corp-web','api-gateway','search-svc','opensearch'],
+  ['msg-svc','sqs-sns','analytics-svc','redshift'],
+  ['billing-svc','stripe'],['profile-svc','bedrock'],
+  ['corp-web','ws-api','msg-svc','dynamo'],
+  ['candidate','cand-web','api-gateway','job-svc','postgres'],
+];
+function startAnim(){
+  const LAYERS=getLayers();
+  const dg=document.getElementById('fdots');dg.innerHTML='';
+  FLOWS.forEach((path,pi)=>{
+    for(let d=0;d<2;d++){
+      let t=(d/2)+(pi/FLOWS.length);
+      const col=LAYERS[NM[path[0]]?.layer]?.color||'#fff';
+      const dot=ns('circle',{r:'3',fill:col,opacity:'0'});
+      dg.appendChild(dot);
+      const spd=0.0035+Math.random()*0.003;
+      (function tick(){
+        if(!animOn){dot.remove();return;}
+        t+=spd;
+        const si=Math.floor(t%(path.length-1));
+        const st=(t%(path.length-1))-si;
+        const fn=NM[path[si]],tn=NM[path[si+1]];
+        if(!fn||!tn){t+=1;requestAnimationFrame(tick);return;}
+        const pe=document.getElementById(`e-${path[si]}-${path[si+1]}`)||document.getElementById(`e-${path[si+1]}-${path[si]}`);
+        if(!pe){t+=1;requestAnimationFrame(tick);return;}
+        const pt=pe.getPointAtLength(st*pe.getTotalLength());
+        dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+        const a=st<0.1?st/0.1:st>0.9?(1-st)/0.1:1;
+        dot.setAttribute('opacity',a*0.85);
+        requestAnimationFrame(tick);
+      })();
+    }
+  });
+}
+function toggleAnim(){
+  animOn=!animOn;
+  const b=document.getElementById('btnAnim');
+  b.classList.toggle('active',animOn);
+  b.textContent=animOn?'▶ Live Flow':'⏸ Paused';
+  if(animOn) startAnim();
+  else document.getElementById('fdots').innerHTML='';
+}
+
+// Layer guide panel
+function buildGuide(){
+  const LAYERS=getLayers();
+  const body=document.getElementById('gpb');body.innerHTML='';
+  const order=['user','client','edge','svc','bus','data','ext','ops'];
+  order.forEach((lid,idx)=>{
+    const L=LAYERS[lid];
+    const div=document.createElement('div');
+    div.className='gpl';div.id='gpl-'+lid;
+    const steps=L.steps.map(s=>`<div class="gps"><div class="gpsn" style="background:${L.bg};color:${L.color};border:1px solid ${L.border}">${s.n}</div><div>${s.t}</div></div>`).join('');
+    const nodeItems=(L.connects||[]).map(cid=>{
+      const cn=NM[cid];if(!cn)return'';
+      return `<div class="gpci"><span style="font-size:13px">${cn.icon}</span><span style="flex:1;font-size:10.5px">${cn.label}</span><span style="font-size:8.5px;color:${LAYERS[cn.layer]?.color};font-family:'IBM Plex Mono',monospace">${cn.sub}</span></div>`;
+    }).join('');
+    div.innerHTML=`
+      <div class="gplh" onclick="toggleGPL('${lid}')">
+        <div class="gpld" style="background:${L.color}"></div>
+        <div><div class="gpln">${L.label}</div><div class="gpls">Layer ${idx+1} / ${order.length}</div></div>
+        <div class="gpla" id="gpla-${lid}">▾</div>
+      </div>
+      <div class="gpd" id="gpd-${lid}">
+        <div class="gpdesc">${L.desc}</div>
+        <div class="gpflow">
+          <div class="gpft">Request flow through this layer</div>
+          ${steps}
+        </div>
+        ${nodeItems?`<div style="margin-top:10px"><div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">COMPONENTS</div>${nodeItems}</div>`:''}
+        <button onclick="filterLayer('${lid}')" style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:9px;padding:4px 10px;border-radius:4px;border:1px solid ${L.border};background:${L.bg};color:${L.color};cursor:pointer;">
+          Highlight on diagram ↗
+        </button>
+      </div>`;
+    body.appendChild(div);
+  });
+  toggleGPL('user');
+}
+function toggleGPL(lid){
+  const det=document.getElementById('gpd-'+lid),arr=document.getElementById('gpla-'+lid);
+  const was=det.classList.contains('open');
+  document.querySelectorAll('.gpd').forEach(d=>d.classList.remove('open'));
+  document.querySelectorAll('.gpla').forEach(a=>a.classList.remove('open'));
+  document.querySelectorAll('.gpl').forEach(l=>l.classList.remove('active'));
+  if(!was){det.classList.add('open');arr.classList.add('open');document.getElementById('gpl-'+lid)?.classList.add('active');}
+}
+function toggleGuide(){
+  guideOpen=!guideOpen;
+  document.getElementById('gpanel').classList.toggle('open',guideOpen);
+  if(guideOpen){CW.classList.add('shifted');closePanel();}
+  else CW.classList.remove('shifted');
+}
+function closeGuide(){
+  guideOpen=false;document.getElementById('gpanel').classList.remove('open');
+  CW.classList.remove('shifted');
+}
+
+// Tooltip
+const tip=document.getElementById('tip');
+function showTip(e,n){
+  const LAYERS=getLayers();
+  tip.innerHTML=`<span style="color:${LAYERS[n.layer].color}">${n.icon} ${n.label}</span><br><span style="color:var(--muted);font-size:9px">${n.sub}</span>`;
+  tip.classList.add('show');
+}
+function hideTip(){tip.classList.remove('show');}
+document.addEventListener('mousemove',e=>{
+  if(tip.classList.contains('show')){tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-30)+'px';}
+});
+
+// Screenshot
+function takeScreenshot(){
+  const toast=document.getElementById('toast');
+  toast.textContent='⏳ Generating screenshot...';
+  toast.classList.add('show');
+  const panel=document.getElementById('panel'),gp=document.getElementById('gpanel'),zo=document.getElementById('zoom');
+  panel.style.display='none';gp.style.display='none';zo.style.display='none';
+  html2canvas(CW,{backgroundColor:isLight?'#f7f8fc':'#04050b',scale:2,useCORS:true,logging:false}).then(canvas=>{
+    panel.style.display='';gp.style.display='';zo.style.display='';
+    const a=document.createElement('a');
+    a.download='talentbridge-architecture-'+Date.now()+'.png';
+    a.href=canvas.toDataURL('image/png',1.0);a.click();
+    toast.textContent='✅ High-res screenshot downloaded!';
+    setTimeout(()=>toast.classList.remove('show'),2500);
+  }).catch(()=>{
+    panel.style.display='';gp.style.display='';zo.style.display='';
+    toast.textContent='❌ Try: zoom out first, then screenshot';
+    setTimeout(()=>toast.classList.remove('show'),3000);
+  });
+}
+
+// Theme toggle
+let isLight=false;
+function toggleTheme(){
+  isLight=!isLight;
+  document.documentElement.classList.toggle('light',isLight);
+  document.getElementById('btnTheme').textContent=isLight?'☀️':'🌙';
+  build();
+  buildGuide();
+  applyVB();
+  if(animOn) setTimeout(startAnim,100);
+}
+
+// Init
+window.addEventListener('resize',applyVB);
+build();
+buildGuide();
+applyVB();
+setTimeout(()=>{if(animOn) startAnim();},800);
+</script>
+</body>
+</html>

@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — Architecture Deep Dive</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050810;
+  --bg2: #0a0f1e;
+  --bg3: #0f1528;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --txt: #e2e8f7;
+  --muted: #6b7896;
+  --dim: #3a4460;
+
+  --c1: #60a5fa;   /* blue  - client */
+  --c2: #a78bfa;   /* violet - edge */
+  --c3: #fb923c;   /* orange - services */
+  --c4: #34d399;   /* emerald - bus */
+  --c5: #f472b6;   /* pink - data */
+  --c6: #fbbf24;   /* amber - external */
+  --c7: #94a3b8;   /* slate - ops */
+  --c8: #22d3ee;   /* cyan - user */
+
+  --flow: #f97316;
+  --glow: rgba(249,115,22,0.15);
+  --accent: #f97316;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+/* ── TOP NAV ── */
+#topnav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 54px;
+  background: rgba(5,8,16,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  gap: 0;
+  z-index: 1000;
+}
+.nav-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--txt);
+  letter-spacing: 0.05em;
+  margin-right: 32px;
+  white-space: nowrap;
+}
+.nav-logo span { color: var(--accent); }
+.nav-links {
+  display: flex;
+  gap: 0;
+  flex: 1;
+  overflow-x: auto;
+}
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-link {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 4px;
+  transition: all 0.15s;
+  white-space: nowrap;
+  letter-spacing: 0.06em;
+}
+.nav-link:hover { color: var(--txt); background: var(--bg3); }
+.nav-link.active { color: var(--accent); }
+
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 120px 80px 80px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+.hero-glow {
+  position: absolute;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(249,115,22,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-glow2 {
+  position: absolute;
+  bottom: -100px; left: 200px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(96,165,250,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.2s forwards;
+}
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(42px, 6vw, 80px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--txt);
+  max-width: 800px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.35s forwards;
+}
+.hero-title em {
+  font-style: normal;
+  color: var(--accent);
+}
+.hero-subtitle {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 560px;
+  margin-top: 24px;
+  line-height: 1.7;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.5s forwards;
+}
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  margin-top: 60px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.65s forwards;
+}
+.hstat { display: flex; flex-direction: column; gap: 4px; }
+.hstat-num {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  color: var(--txt);
+}
+.hstat-lbl {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+.hero-cta {
+  margin-top: 48px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.8s forwards;
+}
+.btn-start {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--bg);
+  background: var(--accent);
+  border: none;
+  padding: 14px 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  display: inline-block;
+}
+.btn-start:hover { background: #ea6c10; transform: translateY(-1px); }
+
+/* ── FLOW MAP (THE STORY) ── */
+#flowmap {
+  padding: 100px 80px;
+  position: relative;
+}
+
+.section-header {
+  margin-bottom: 64px;
+}
+.section-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--txt);
+  max-width: 700px;
+}
+.section-desc {
+  margin-top: 16px;
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 600px;
+  line-height: 1.7;
+}
+
+/* ── JOURNEY STEPPER ── */
+.journey {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.journey-spine {
+  position: absolute;
+  left: 31px;
+  top: 48px;
+  bottom: 48px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent), var(--c1), var(--c2), var(--c3), var(--c4), var(--c5));
+  opacity: 0.4;
+}
+.jstep {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  padding: 40px 0;
+  position: relative;
+  cursor: pointer;
+}
+.jstep:hover .jcard { border-color: var(--border2); background: var(--bg3); }
+.jnum {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 18px;
+  font-weight: 500;
+  flex-shrink: 0;
+  background: var(--bg2);
+  position: relative;
+  z-index: 1;
+  transition: all 0.2s;
+}
+.jstep:hover .jnum { transform: scale(1.08); }
+.jcard {
+  flex: 1;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 36px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.jcard::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.jstep:hover .jcard::before { opacity: 1; }
+.jcard-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.jcard-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--txt);
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+.jcard-body {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.jcard-body strong { color: var(--txt); font-weight: 500; }
+.jcard-details {
+  margin-top: 20px;
+  display: none;
+}
+.jstep.open .jcard-details { display: block; }
+.jcard-toggle {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 12px;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.jcard-toggle:hover { color: var(--txt); }
+.arrow { transition: transform 0.2s; display: inline-block; }
+.jstep.open .arrow { transform: rotate(90deg); }
+
+/* Tech pills */
+.tech-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tpill {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  border: 1px solid;
+  letter-spacing: 0.05em;
+}
+/* Service connection chain */
+.conn-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.cnode {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--txt);
+  white-space: nowrap;
+}
+.cnode.active { border-color: var(--accent); color: var(--accent); background: rgba(249,115,22,0.08); }
+.carr { color: var(--muted); font-size: 12px; }
+
+/* ── LAYERS SECTION ── */
+#layers {
+  padding: 100px 80px;
+  background: var(--bg2);
+}
+.layers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 64px;
+}
+.layer-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  background: var(--bg);
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.layer-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.layer-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.layer-card:hover::after { opacity: 1; }
+.lc-icon {
+  font-size: 28px;
+  margin-bottom: 16px;
+}
+.lc-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  margin-bottom: 8px;
+}
+.lc-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+.lc-body {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.lc-body strong { color: var(--txt); font-weight: 500; }
+.lc-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.lc-svc {
+  font-family: 'DM Mono', monospace;
+  font-size: 9.5px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+}
+.lc-expand {
+  margin-top: 20px;
+  display: none;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.75;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.lc-expand strong { color: var(--txt); font-weight: 500; }
+.layer-card.open .lc-expand { display: block; }
+.lc-toggle {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.lc-toggle:hover { color: var(--txt); }
+
+/* ── SERVICES DEEP DIVE ── */
+#services {
+  padding: 100px 80px;
+}
+.svc-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 32px;
+  margin-top: 64px;
+  min-height: 600px;
+}
+.svc-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 80px;
+  align-self: flex-start;
+}
+.stab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  background: transparent;
+}
+.stab:hover { background: var(--bg2); border-color: var(--border); }
+.stab.active { background: var(--bg2); border-color: var(--border2); }
+.stab-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.stab-lbl {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.stab.active .stab-lbl { color: var(--txt); }
+.svc-panel { display: none; }
+.svc-panel.active { display: block; }
+.sp-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+.sp-icon {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.sp-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  color: var(--txt);
+  line-height: 1.1;
+}
+.sp-subtitle {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  margin-top: 4px;
+}
+.sp-body {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+.sp-body strong { color: var(--txt); font-weight: 500; }
+.sp-body p + p { margin-top: 16px; }
+.sp-section-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+  margin-top: 28px;
+}
+.sp-connections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.sp-conn {
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+}
+.sp-conn.in { border-color: rgba(96,165,250,0.3); color: var(--c1); background: rgba(96,165,250,0.05); }
+.sp-conn.out { border-color: rgba(249,115,22,0.3); color: var(--accent); background: rgba(249,115,22,0.05); }
+.sp-conn-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* ── DATA FLOW TABLE ── */
+.flow-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.flow-table th {
+  font-family: 'DM Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.flow-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  vertical-align: top;
+  line-height: 1.6;
+}
+.flow-table td:first-child {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--txt);
+  white-space: nowrap;
+}
+.flow-table tr:hover td { background: var(--bg3); }
+
+/* ── ISSUES SECTION ── */
+#issues {
+  padding: 100px 80px;
+  background: var(--bg2);
+}
+.issues-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 20px;
+  margin-top: 64px;
+}
+.issue-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+.ic-sev {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  padding: 3px 10px;
+  border-radius: 100px;
+  display: inline-block;
+  margin-bottom: 14px;
+}
+.sev-crit { background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+.sev-high { background: rgba(249,115,22,0.1); color: #fdba74; border: 1px solid rgba(249,115,22,0.2); }
+.sev-med { background: rgba(251,191,36,0.1); color: #fde68a; border: 1px solid rgba(251,191,36,0.2); }
+.ic-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--txt);
+  margin-bottom: 10px;
+}
+.ic-body {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.ic-body + .ic-body { margin-top: 10px; }
+.ic-layer {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  letter-spacing: 0.06em;
+}
+
+/* ── DECISION TABLE ── */
+#decisions {
+  padding: 100px 80px;
+}
+.decision-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+  margin-top: 64px;
+}
+.decision-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  background: var(--bg2);
+}
+.dc-q {
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--txt);
+  line-height: 1.4;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.dc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.dc-opt { font-family: 'DM Mono', monospace; color: var(--muted); }
+.dc-cho { font-family: 'DM Mono', monospace; color: var(--c4); }
+.dc-cho.why { font-size: 11px; color: var(--muted); font-family: 'Lora', serif; font-style: italic; max-width: 200px; text-align: right; }
+
+/* ── FULL FLOW NARRATIVE ── */
+#narrative {
+  padding: 100px 80px;
+  background: var(--bg2);
+}
+.narrative-flow {
+  margin-top: 64px;
+  max-width: 900px;
+}
+.nf-step {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 32px;
+  margin-bottom: 0;
+  position: relative;
+}
+.nf-step::before {
+  content: '';
+  position: absolute;
+  left: 59px;
+  top: 64px;
+  bottom: -64px;
+  width: 2px;
+  background: var(--border);
+}
+.nf-step:last-child::before { display: none; }
+.nf-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 16px;
+}
+.nf-badge {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  flex-shrink: 0;
+  background: var(--bg);
+  margin-bottom: 8px;
+}
+.nf-svc-name {
+  font-family: 'DM Mono', monospace;
+  font-size: 8.5px;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+}
+.nf-content {
+  padding: 16px 0 64px;
+}
+.nf-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--txt);
+  margin-bottom: 10px;
+}
+.nf-body {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.nf-body strong { color: var(--txt); font-weight: 500; }
+.nf-code {
+  font-family: 'DM Mono', monospace;
+  font-size: 11.5px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-top: 14px;
+  color: var(--c4);
+  line-height: 1.7;
+  overflow-x: auto;
+}
+.nf-code .kw { color: var(--c2); }
+.nf-code .str { color: var(--c1); }
+.nf-code .cmt { color: var(--muted); }
+
+/* ── FOOTER ── */
+footer {
+  padding: 60px 80px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.footer-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--muted);
+}
+.footer-logo span { color: var(--accent); }
+.footer-note {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+.reveal.shown { opacity: 1; transform: none; }
+
+/* ── COLOR UTILITIES ── */
+.txt-c1 { color: var(--c1); }
+.txt-c2 { color: var(--c2); }
+.txt-c3 { color: var(--c3); }
+.txt-c4 { color: var(--c4); }
+.txt-c5 { color: var(--c5); }
+.txt-c6 { color: var(--c6); }
+.txt-c7 { color: var(--c7); }
+.txt-c8 { color: var(--c8); }
+
+/* ── DIVIDER ── */
+.div {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--border2), transparent);
+  margin: 0 80px;
+}
+
+/* responsive */
+@media (max-width: 900px) {
+  #hero { padding: 100px 32px 60px; }
+  #flowmap, #layers, #services, #issues, #decisions, #narrative { padding: 60px 32px; }
+  .layers-grid { grid-template-columns: 1fr; }
+  .svc-grid { grid-template-columns: 1fr; }
+  .svc-tabs { flex-direction: row; flex-wrap: wrap; position: static; }
+  .decision-grid { grid-template-columns: 1fr; }
+  .hero-stats { flex-wrap: wrap; gap: 32px; }
+  .nf-step { grid-template-columns: 1fr; }
+  .nf-step::before { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="topnav">
+  <div class="nav-logo">Talent<span>Bridge</span></div>
+  <div class="nav-links">
+    <a class="nav-link" href="#hero">Overview</a>
+    <a class="nav-link" href="#flowmap">End-to-End Journey</a>
+    <a class="nav-link" href="#layers">Architecture Layers</a>
+    <a class="nav-link" href="#services">Each Service</a>
+    <a class="nav-link" href="#narrative">Full Flow Narrative</a>
+    <a class="nav-link" href="#decisions">Tech Decisions</a>
+    <a class="nav-link" href="#issues">Known Issues</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="hero-eyebrow">System Architecture — Deep Dive Document</div>
+  <h1 class="hero-title">
+    From a recruiter<br>posting a job — to a candidate<br><em>getting notified.</em>
+  </h1>
+  <p class="hero-subtitle">
+    A complete, story-driven walkthrough of TalentBridge's architecture. Every layer, every service, every connection — explained from start to end without clicking anything.
+  </p>
+  <div class="hero-stats">
+    <div class="hstat">
+      <div class="hstat-num">8</div>
+      <div class="hstat-lbl">Microservices</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-num">7</div>
+      <div class="hstat-lbl">Architecture Layers</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-num">1K</div>
+      <div class="hstat-lbl">Corporate Clients</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-num">300K</div>
+      <div class="hstat-lbl">Candidates</div>
+    </div>
+  </div>
+  <div class="hero-cta">
+    <a href="#flowmap" class="btn-start">Start the Walkthrough ↓</a>
+  </div>
+</section>
+
+<div class="div"></div>
+
+<!-- END TO END JOURNEY -->
+<section id="flowmap">
+  <div class="section-header reveal">
+    <div class="section-tag">Chapter 01 — The Big Picture</div>
+    <h2 class="section-title">The complete journey, step by step</h2>
+    <p class="section-desc">Follow a single recruiter action — posting a job — all the way through to a candidate receiving a notification on their phone. Click any step to expand the technical depth.</p>
+  </div>
+
+  <div class="journey reveal">
+    <div class="journey-spine"></div>
+
+    <!-- Step 1 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c8" style="border-color: var(--c8);">01</div>
+      <div class="jcard" style="--top-color: var(--c8)">
+        <div class="jcard::before" style="background: var(--c8)"></div>
+        <div class="jcard-tag txt-c8">👔 Corporate Recruiter · Client Layer</div>
+        <div class="jcard-title">Recruiter opens the dashboard and creates a new job</div>
+        <div class="jcard-body">The journey starts in the browser. A recruiter at a company navigates to the <strong>Corporate Web App</strong> — a Next.js application served through CloudFront's CDN. They click "New Job Posting" and fill in the details: role title, required skills, location, salary range, and eligibility criteria.</div>
+        <div class="jcard-details">
+          <div class="sp-section-title">What exactly happens in the browser</div>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;">The form lives inside a React component. On submit, it calls a custom hook which fires a <strong>POST /api/jobs</strong> request using <code>fetch()</code>. The JWT access token from the recruiter's active Cognito session is attached as an Authorization header. The request doesn't go directly to any backend server — it goes to <strong>AWS CloudFront</strong> first.</p>
+          <div class="tech-row">
+            <div class="tpill txt-c1" style="border-color: var(--c1); background: rgba(96,165,250,0.06)">Next.js 14</div>
+            <div class="tpill txt-c1" style="border-color: var(--c1); background: rgba(96,165,250,0.06)">React Hook Form</div>
+            <div class="tpill txt-c1" style="border-color: var(--c1); background: rgba(96,165,250,0.06)">AWS Cognito JWT</div>
+            <div class="tpill txt-c1" style="border-color: var(--c1); background: rgba(96,165,250,0.06)">CloudFront CDN</div>
+          </div>
+          <div class="conn-chain" style="margin-top:20px;">
+            <div class="cnode active">Browser Form</div>
+            <span class="carr">→</span>
+            <div class="cnode">POST /api/jobs</div>
+            <span class="carr">→</span>
+            <div class="cnode">CloudFront Edge</div>
+            <span class="carr">→</span>
+            <div class="cnode">WAF Check</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c2" style="border-color: var(--c2);">02</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c2">🔐 Edge Layer — CloudFront + WAF + API Gateway</div>
+        <div class="jcard-title">The request passes through three security checkpoints</div>
+        <div class="jcard-body">Before the request ever reaches the application logic, it passes through three distinct layers of infrastructure that handle security, routing, and protocol translation. This is the "edge" of the system — designed so your backend never directly faces the public internet.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Checkpoint 1 — CloudFront:</strong> AWS's global CDN receives the request at the nearest edge location (say, Mumbai for a recruiter in Delhi). It checks if the response is cached. API requests are not cacheable, so it forwards to the origin. However, if the recruiter was loading a static page, they'd get the pre-rendered HTML from cache in under 30ms.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Checkpoint 2 — WAF (Web Application Firewall):</strong> AWS WAF inspects the request for known attack patterns: SQL injection payloads in query strings, XSS script tags in request bodies, abnormal header sizes, and IP reputation. If the request looks clean, it proceeds. If flagged, it's blocked with a 403 before consuming any compute.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>Checkpoint 3 — API Gateway:</strong> The HTTP API Gateway is the last edge stop. It calls AWS Cognito to validate the JWT token signature and expiry. If valid, it extracts the claims (user ID, organization ID, role) and injects them as custom headers. It then routes to the correct backend service through a private VPC Link — meaning traffic from the API Gateway to ECS Fargate never traverses the public internet.</p>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c2" style="border-color: var(--c2); background: rgba(167,139,250,0.06)">CloudFront</div>
+            <div class="tpill txt-c2" style="border-color: var(--c2); background: rgba(167,139,250,0.06)">AWS WAF v2</div>
+            <div class="tpill txt-c2" style="border-color: var(--c2); background: rgba(167,139,250,0.06)">API Gateway HTTP API</div>
+            <div class="tpill txt-c2" style="border-color: var(--c2); background: rgba(167,139,250,0.06)">Cognito JWT Authorizer</div>
+            <div class="tpill txt-c2" style="border-color: var(--c2); background: rgba(167,139,250,0.06)">VPC Link</div>
+          </div>
+          <div class="conn-chain" style="margin-top:20px;">
+            <div class="cnode">CloudFront</div>
+            <span class="carr">→</span>
+            <div class="cnode">WAF Inspect</div>
+            <span class="carr">→</span>
+            <div class="cnode active">API Gateway</div>
+            <span class="carr">→</span>
+            <div class="cnode">Cognito Verify JWT</div>
+            <span class="carr">→</span>
+            <div class="cnode">VPC Link → ECS</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c3" style="border-color: var(--c3);">03</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c3">⚙️ Microservices Layer — Job Service (NestJS on ECS Fargate)</div>
+        <div class="jcard-title">Job Service receives the request and processes the new posting</div>
+        <div class="jcard-body">The request lands inside the <strong>Job Service</strong> — one of 8 isolated microservices running as Docker containers on AWS ECS Fargate. This service owns the entire lifecycle of a job posting: creation, editing, activating, pausing, expiry.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Why ECS Fargate and not EC2?</strong> Fargate is serverless containers — AWS manages the server fleet, patching, and scaling. Your engineers only write Dockerfiles and push images to ECR. If job creation traffic spikes (e.g., campus hiring season in September), Fargate automatically adds container instances. With EC2 you'd provision servers in advance and pray.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;">Inside the Job Service (a NestJS application): the controller receives the validated request, checks that the organization's account is Active via the Auth Service, validates business rules (does the recruiter's role allow job creation?), then calls the database to persist the new job record.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>The crucial async step:</strong> After writing to the database, Job Service publishes a <code>job_published</code> event to the SNS topic. This is fire-and-forget — Job Service doesn't wait for anyone to process it. It immediately returns <code>201 Created</code> to the API Gateway, which returns to the browser in &lt;200ms. Everything downstream happens asynchronously.</p>
+          <div class="nf-code">
+<span class="cmt">// Job Service — simplified handler</span>
+<span class="kw">async</span> createJob(dto: CreateJobDto, org: Organization) {
+  <span class="kw">const</span> job = <span class="kw">await</span> this.jobRepo.save({ ...dto, orgId: org.id, status: <span class="str">'ACTIVE'</span> });
+  <span class="cmt">// Publish async event — no waiting for downstream</span>
+  <span class="kw">await</span> this.eventBus.publish(<span class="str">'job_published'</span>, { jobId: job.id, orgId: org.id });
+  <span class="kw">return</span> job; <span class="cmt">// 201 returned immediately</span>
+}
+          </div>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">NestJS</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">TypeORM</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">ECS Fargate</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">ECR (Docker Registry)</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">AWS SNS Publish</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c3" style="border-color: var(--c3);">04</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c3">🗄️ Data Layer — Aurora PostgreSQL (via RDS Proxy)</div>
+        <div class="jcard-title">The job is written to the primary relational database</div>
+        <div class="jcard-body">The job record is persisted in <strong>Aurora PostgreSQL</strong> — the central relational database that stores all structured, transactional data: users, organizations, jobs, campaigns, billing, subscriptions. Aurora is not vanilla PostgreSQL — it's AWS's reengineered version with automatic storage scaling, multi-AZ failover in under 30 seconds, and up to 15 read replicas.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Why RDS Proxy sits in between:</strong> Without the proxy, each Fargate container holds its own pool of database connections. With 8 services × multiple task instances × 10 connections each, you can easily hit Aurora's connection limit (around 1,000 for a db.r6g.large) during a traffic spike. RDS Proxy pools all those connections and presents them to Aurora as a smaller number of long-lived connections — dramatically reducing connection overhead.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>The jobs table schema:</strong> <code>id</code> (UUID), <code>org_id</code> (FK → organizations), <code>title</code>, <code>description</code>, <code>skills_required</code> (array), <code>location</code>, <code>salary_range</code>, <code>status</code> (ENUM: draft/active/paused/expired), <code>created_at</code>, <code>expires_at</code>. A partial index on <code>status = 'active'</code> ensures candidate-facing search queries stay fast even with millions of rows.</p>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c5" style="border-color: var(--c5); background: rgba(244,114,182,0.06)">Aurora PostgreSQL</div>
+            <div class="tpill txt-c5" style="border-color: var(--c5); background: rgba(244,114,182,0.06)">RDS Proxy</div>
+            <div class="tpill txt-c5" style="border-color: var(--c5); background: rgba(244,114,182,0.06)">Multi-AZ Failover</div>
+            <div class="tpill txt-c5" style="border-color: var(--c5); background: rgba(244,114,182,0.06)">Read Replicas</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c4" style="border-color: var(--c4);">05</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c4">🚌 Event Bus — SNS → SQS Fan-Out</div>
+        <div class="jcard-title">The job_published event fans out to three independent consumers</div>
+        <div class="jcard-body">The <code>job_published</code> event hits an <strong>SNS topic</strong>, which immediately fans out to three independent SQS queues — one each for the Search Service, the Notification Service, and the Analytics Service. This is the most important architectural decision in the entire system.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Why this matters for reliability:</strong> Each consumer operates independently. If the Search Service is down for maintenance, the message queues in its SQS queue and waits. When Search recovers, it processes the backlog. The Notification Service never knows or cares — it already processed its copy and sent notifications. No data is lost. No service is blocked by another.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>The Dead Letter Queue (DLQ):</strong> If any consumer fails to process a message after 3 retry attempts, SQS moves it to a DLQ. A CloudWatch alarm fires an alert to the on-call engineer. This means no silent data loss — every failed event is visible and recoverable.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>EventBridge for scheduled work:</strong> A separate EventBridge rule runs a nightly cron job at midnight to expire jobs past their <code>expires_at</code> timestamp, and another to reset corporate message quotas at the start of each billing cycle.</p>
+          <div class="conn-chain" style="margin-top:20px;">
+            <div class="cnode active">SNS Topic: job_published</div>
+            <span class="carr">→</span>
+            <div class="cnode">SQS: Search Queue</div>
+          </div>
+          <div class="conn-chain" style="margin-top:8px;">
+            <div class="cnode" style="visibility:hidden">SNS Topic: job_published</div>
+            <span class="carr">→</span>
+            <div class="cnode">SQS: Notification Queue</div>
+          </div>
+          <div class="conn-chain" style="margin-top:8px;">
+            <div class="cnode" style="visibility:hidden">SNS Topic: job_published</div>
+            <span class="carr">→</span>
+            <div class="cnode">SQS: Analytics Queue</div>
+          </div>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c4" style="border-color: var(--c4); background: rgba(52,211,153,0.06)">AWS SNS</div>
+            <div class="tpill txt-c4" style="border-color: var(--c4); background: rgba(52,211,153,0.06)">AWS SQS</div>
+            <div class="tpill txt-c4" style="border-color: var(--c4); background: rgba(52,211,153,0.06)">Dead Letter Queue</div>
+            <div class="tpill txt-c4" style="border-color: var(--c4); background: rgba(52,211,153,0.06)">EventBridge Rules</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 6 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c3" style="border-color: var(--c3);">06</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c3">🔍 Search Service consumes the event and indexes the job</div>
+        <div class="jcard-title">The new job becomes searchable within seconds</div>
+        <div class="jcard-body">The <strong>Search Service</strong> is listening on its SQS queue. It pulls the <code>job_published</code> message, fetches the full job record from Aurora, and writes a document into the <strong>OpenSearch</strong> <code>jobs_v1</code> index. From this point, any candidate can find this job via full-text search.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Why OpenSearch and not just SQL LIKE queries?</strong> Aurora can handle simple text search on small datasets. But at 300,000 candidates and thousands of job postings, a query like <code>WHERE description LIKE '%machine learning%'</code> does a full table scan. OpenSearch uses an inverted index — it pre-processes the text and can answer "all jobs mentioning Python" in milliseconds regardless of data size. It also supports fuzzy matching (typos), synonym expansion ("JS" → "JavaScript"), and relevance scoring.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Index aliases for zero-downtime reindexing:</strong> The index is named <code>jobs_v1</code> but all queries go through an alias called <code>jobs</code>. When we need to change the mapping (e.g., add a new field), we create <code>jobs_v2</code> in the background, reindex all data, then atomically flip the alias from v1 to v2. Candidates never see a "search unavailable" window.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>Eventual consistency:</strong> This entire Search indexing step takes 2–5 seconds after the job is created. If a recruiter posts a job and immediately searches for it, they might not see it for a few seconds. This is intentional and acceptable — we document it clearly. The alternative (making job creation synchronously wait for indexing) would make every job creation request 5× slower.</p>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">AWS OpenSearch</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">Inverted Index</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">Index Aliases</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">Bulk Indexing API</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 7 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c3" style="border-color: var(--c3);">07</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c3">⚙️ Messaging Service — Campaign Creation & Quota Check</div>
+        <div class="jcard-title">Recruiter creates a campaign and targets matching candidates</div>
+        <div class="jcard-body">The recruiter sees the job is live. They now go to the Campaigns section and create a targeted outreach campaign: "Send this job to 200 candidates who match the role." The Messaging Service is the most complex piece of the system.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Three Redis atomic checks before any message is sent:</strong> The Messaging Service performs three checks using Redis (in-memory, microsecond-fast) before enqueuing a single message for delivery:</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:10px;"><strong>Check 1 — Quota:</strong> Has this corporate used up their monthly message quota? Redis stores a counter per org. <code>DECR org:1234:quota</code> — if it returns negative, block the send immediately. This is atomic, meaning even if 10 concurrent campaign sends are happening simultaneously, the counter can never go below zero.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:10px;"><strong>Check 2 — Cooldown:</strong> Was this exact candidate messaged by this company in the last 30 days? Redis key: <code>cooldown:org:1234:candidate:5678</code> with a 30-day TTL. If this key exists → skip this candidate. This protects candidates from being spammed by the same company repeatedly.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>Check 3 — Consent:</strong> Is this candidate's account in "pause notifications" mode? Lookup in Redis cache (backed by PostgreSQL). If paused → skip.</p>
+          <div class="nf-code">
+<span class="cmt">// Messaging Service — pre-flight checks (simplified)</span>
+<span class="kw">const</span> quota = <span class="kw">await</span> redis.decr(<span class="str">`org:${orgId}:quota`</span>);
+<span class="kw">if</span> (quota &lt; 0) <span class="kw">throw</span> <span class="kw">new</span> QuotaExceededError();
+
+<span class="kw">const</span> cooledDown = <span class="kw">await</span> redis.exists(<span class="str">`cooldown:${orgId}:${candidateId}`</span>);
+<span class="kw">if</span> (cooledDown) <span class="kw">return</span> { skipped: <span class="str">'cooldown'</span> };
+
+<span class="kw">const</span> paused = <span class="kw">await</span> redis.hget(<span class="str">`candidate:prefs:${candidateId}`</span>, <span class="str">'paused'</span>);
+<span class="kw">if</span> (paused === <span class="str">'1'</span>) <span class="kw">return</span> { skipped: <span class="str">'consent'</span> };
+
+<span class="cmt">// All checks passed — enqueue the message</span>
+<span class="kw">await</span> this.messageQueue.add({ orgId, candidateId, jobId, templateId });
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 8 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c5" style="border-color: var(--c5);">08</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c5">🗄️ DynamoDB — Messages are persisted</div>
+        <div class="jcard-title">Each message is stored in DynamoDB before delivery</div>
+        <div class="jcard-body">Once a message passes all pre-flight checks, the Messaging Service writes it to <strong>DynamoDB</strong> — the NoSQL database. Messages are never stored in Aurora PostgreSQL because message volumes and access patterns are fundamentally different from relational data.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Why DynamoDB for messages and not PostgreSQL?</strong> Messages follow two strict access patterns: "give me all messages in conversation thread X" (fetched by conversation ID) and "give me all messages I've received" (fetched by candidate ID). DynamoDB's composite key model (partition key + sort key) handles both perfectly. PostgreSQL would need complex indexes and would degrade under message write volume during campaign sends.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>The table design:</strong> Partition key = <code>conversationId</code> (keeps all messages in a thread on the same partition — ultra-fast sequential reads). Sort key = <code>createdAt</code> (enables "get messages in the last 7 days" range queries). A Global Secondary Index (GSI) on <code>recipientId</code> supports "get all messages for candidate X" queries efficiently.</p>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 9 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c4" style="border-color: var(--c4);">09</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c4">🚌 message_sent event fires on the Event Bus</div>
+        <div class="jcard-title">After persisting, Messaging Service publishes message_sent</div>
+        <div class="jcard-body">Once the message is safely written to DynamoDB, the Messaging Service publishes a <code>message_sent</code> event. This fans out to the Notification Service's SQS queue and the Analytics Service's queue. Messaging Service's job is done — it doesn't know or care how notifications are delivered.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;">This decoupling is what makes the system resilient. If the Notification Service is having an issue (e.g., FCM is throwing rate-limit errors), messages are not lost. They queue up in SQS with a visibility timeout, and retry automatically. The maximum message retention in SQS is 14 days — so even a major outage won't cause data loss.</p>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 10 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c3" style="border-color: var(--c3);">10</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c3">🔔 Notification Service — The final delivery decision</div>
+        <div class="jcard-title">Notification Service decides HOW to deliver the alert to the candidate</div>
+        <div class="jcard-body">The <strong>Notification Service</strong> consumes the <code>message_sent</code> event. Its sole job is to figure out the best way to tell the candidate about the new message. It has three delivery channels available and chooses based on the candidate's real-time state.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Channel 1 — WebSocket (if online):</strong> The Notification Service checks Redis pub/sub. When the candidate's browser or mobile app opened a WebSocket connection to the WebSocket API Gateway, a connection entry was published to Redis with the candidate's ID. If this key exists in Redis, the candidate is currently online. The service publishes the notification directly to the Redis channel → the WebSocket server broadcasts it → the candidate's screen lights up in real-time. Zero delay.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Channel 2 — Mobile Push (if offline on mobile):</strong> If the Redis online check fails, the service looks up the candidate's device tokens in the Profile Service's database. iOS devices have APNs tokens, Android devices have FCM tokens. The Notification Service calls AWS SNS Mobile Push (which wraps APNs and FCM) to deliver the push notification. The candidate sees a push notification on their lock screen.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>Channel 3 — Email (SES fallback):</strong> If the candidate has no active device token (only a web user who isn't online), the service falls back to AWS SES email. An HTML email template is populated with the recruiter's name, the job title, and a CTA link, then queued for delivery.</p>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">AWS API Gateway WebSocket</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">Redis Pub/Sub</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">AWS SNS (APNs + FCM)</div>
+            <div class="tpill txt-c3" style="border-color: var(--c3); background: rgba(251,146,60,0.06)">AWS SES</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 11 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c8" style="border-color: var(--c8);">11</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c8">📱 iOS App (Swift/SwiftUI) or Android App (Kotlin) — Candidate receives notification</div>
+        <div class="jcard-title">The candidate sees the message on their phone</div>
+        <div class="jcard-body">The push notification arrives on the candidate's device. They tap it, the app opens, and the <strong>Candidate App</strong> makes an authenticated API call to the Messaging Service to fetch the full conversation thread from DynamoDB. They read the recruiter's message and can reply — starting a real-time 1-on-1 conversation.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>Why fully native apps (Swift + Kotlin) and not React Native?</strong> Three reasons: First, <strong>push notification reliability</strong> — APNs and FCM integration is significantly more reliable in native code than in a JS bridge. For a product where getting a notification within 2 seconds is a core value proposition, this matters. Second, <strong>battery life</strong> — background app refresh and WebSocket reconnection logic in Swift/Kotlin is far more battery-efficient than React Native's JS thread. Third, <strong>talent signal</strong> — native apps signal technical quality to enterprise clients doing security reviews.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;">When the candidate opens the app, it establishes a WebSocket connection to the WebSocket API Gateway. This registers them as "online" in Redis. From this point, any reply from the recruiter arrives as a real-time WebSocket event — no polling, no refresh needed.</p>
+          <div class="tech-row" style="margin-top:16px;">
+            <div class="tpill txt-c8" style="border-color: var(--c8); background: rgba(34,211,238,0.06)">Swift 5.9 / SwiftUI</div>
+            <div class="tpill txt-c8" style="border-color: var(--c8); background: rgba(34,211,238,0.06)">Kotlin / Jetpack Compose</div>
+            <div class="tpill txt-c8" style="border-color: var(--c8); background: rgba(34,211,238,0.06)">APNs (iOS push)</div>
+            <div class="tpill txt-c8" style="border-color: var(--c8); background: rgba(34,211,238,0.06)">FCM (Android push)</div>
+            <div class="tpill txt-c8" style="border-color: var(--c8); background: rgba(34,211,238,0.06)">WebSocket</div>
+          </div>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+    <!-- Step 12 -->
+    <div class="jstep" onclick="toggleStep(this)">
+      <div class="jnum txt-c7" style="border-color: var(--c7);">12</div>
+      <div class="jcard">
+        <div class="jcard-tag txt-c7">📊 Analytics & Billing — Every step is tracked in the background</div>
+        <div class="jcard-title">Delivery, open, and response events feed the analytics pipeline</div>
+        <div class="jcard-body">In parallel with all of the above, every step — job published, message sent, notification delivered, message opened, candidate replied — produces an event that the Analytics Service consumes and writes into the data warehouse. This is how recruiters see their campaign performance dashboard.</div>
+        <div class="jcard-details">
+          <p style="font-size:14px; color: var(--muted); line-height:1.75; margin-bottom:16px;"><strong>The analytics pipeline:</strong> Events flow from SQS → Kinesis Firehose (micro-batching) → S3 as compressed Parquet files. AWS Glue crawls S3 nightly and updates the data catalog. Athena queries run directly against S3 for ad-hoc analysis. For the corporate dashboard charts (which need sub-second response time), Redshift Serverless stores pre-aggregated daily summaries that update every 15 minutes.</p>
+          <p style="font-size:14px; color: var(--muted); line-height:1.75;"><strong>Billing quota sync:</strong> When the Messaging Service decrements the quota in Redis, it also publishes a billing event. The Billing Service syncs this to the PostgreSQL billing ledger every 5 minutes, so the corporate dashboard always shows a near-accurate remaining quota. At end of billing cycle, Stripe or Razorpay is charged based on actual usage logged in the ledger.</p>
+        </div>
+        <div class="jcard-toggle"><span class="arrow">▶</span> Expand technical detail</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="div"></div>
+
+<!-- LAYERS SECTION -->
+<section id="layers">
+  <div class="section-header reveal">
+    <div class="section-tag">Chapter 02 — Architecture Layers</div>
+    <h2 class="section-title">Each layer explained independently</h2>
+    <p class="section-desc">The architecture is organized into 7 horizontal layers. Each layer has a distinct responsibility and communicates with adjacent layers in controlled ways. Click any card to read the full depth.</p>
+  </div>
+
+  <div class="layers-grid reveal">
+    <!-- Layer 1 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 01</div>
+      <div class="lc-icon">👤</div>
+      <div class="lc-title txt-c8">End Users</div>
+      <div class="lc-body">The two distinct human actors in the system. <strong>Corporate Recruiters</strong> — 1,000 companies paying for access — use web or desktop. <strong>Job Seekers</strong> — 300,000 candidates — primarily use the mobile app but also have web access.</div>
+      <div class="lc-services">
+        <div class="lc-svc">Corporate Recruiter (B2B)</div>
+        <div class="lc-svc">Job Seeker / Candidate (B2C)</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>Corporate Recruiter context:</strong> Accesses the platform from desktop during work hours. Primarily concerned with finding the right candidate quickly, building campaigns, and tracking pipeline status. Needs fast search, batch messaging, and clear ROI reporting.</p>
+        <p style="margin-top:12px;"><strong>Job Seeker context:</strong> A new graduate who uploaded their resume and set preferences. They passively wait for opportunities that match. They don't want to be spammed. The key trust signal is relevance — they stay engaged if messages are targeted to roles they actually care about.</p>
+        <p style="margin-top:12px;"><strong>Why we treat them differently at the infrastructure level:</strong> Corporate users generate bursty, write-heavy traffic (campaign sends). Candidate users generate distributed, read-heavy traffic (checking inbox, browsing jobs). These different patterns mean separate frontend deployments, separate API rate limits, and separate caching strategies.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 2 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 02</div>
+      <div class="lc-icon">📱</div>
+      <div class="lc-title txt-c1">Client Applications</div>
+      <div class="lc-body">All the surfaces users directly touch. Four separate deployments: Corporate Web, Candidate Web, iOS App, and Android App. Each is optimized for its user's device and use case.</div>
+      <div class="lc-services">
+        <div class="lc-svc">Next.js — Corporate Web</div>
+        <div class="lc-svc">Next.js — Candidate Web</div>
+        <div class="lc-svc">Swift/SwiftUI — iOS</div>
+        <div class="lc-svc">Kotlin/Compose — Android</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>Next.js choice:</strong> Server-side rendering for public-facing pages (SEO for job listings, candidate landing pages), client-side rendering for authenticated app pages. Next.js App Router enables streaming HTML — the page shell loads instantly, data loads progressively. TypeScript throughout for type safety across a team of 10.</p>
+        <p style="margin-top:12px;"><strong>Native mobile vs React Native:</strong> We chose native for push notification reliability and battery efficiency. The tradeoff is maintaining two codebases. The mitigation: shared business logic lives in a TypeScript SDK package on NPM. API clients, data models, and validation logic are written once and consumed by both iOS (via a JS bridge or regenerated Swift types) and Android.</p>
+        <p style="margin-top:12px;"><strong>State management:</strong> React Query on web for server-state (caching, refetching, optimistic updates). Zustand for UI state. SwiftUI's <code>@StateObject</code> and Kotlin Flow for native apps. No Redux — the team is 10 people, Redux overhead is not justified.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 3 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 03</div>
+      <div class="lc-icon">🛡️</div>
+      <div class="lc-title txt-c2">Edge / Security Layer</div>
+      <div class="lc-body">Every request passes through this layer before hitting any application logic. CloudFront for global caching and DDoS absorption, WAF for attack pattern blocking, API Gateway for authentication and routing.</div>
+      <div class="lc-services">
+        <div class="lc-svc">CloudFront + WAF</div>
+        <div class="lc-svc">API Gateway (REST + WebSocket)</div>
+        <div class="lc-svc">AWS Cognito (JWT)</div>
+        <div class="lc-svc">VPC Link</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>Defense in depth principle:</strong> Security isn't a single wall — it's layers. WAF catches known attack signatures before they reach compute. API Gateway validates authentication before routing. Each microservice does its own authorization (role checks). The database has row-level security and encrypted at rest. Even if an attacker breaches one layer, the next one catches them.</p>
+        <p style="margin-top:12px;"><strong>WebSocket API Gateway:</strong> A separate endpoint handles <code>wss://</code> connections for real-time messaging. When a client connects, a Lambda authorizer validates the JWT and registers the connection ID in Redis mapped to the user ID. When a message arrives for that user, the Notification Service looks up their connection ID and pushes directly.</p>
+        <p style="margin-top:12px;"><strong>Rate limiting at the edge:</strong> API Gateway throttling is set per client (by API key for corporates, by Cognito sub for candidates). This prevents a misbehaving corporate integration from flooding the backend with requests and degrading service for everyone else.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 4 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 04</div>
+      <div class="lc-icon">⚙️</div>
+      <div class="lc-title txt-c3">Microservices Layer</div>
+      <div class="lc-body">Eight independently deployable services, each owning exactly one business domain. They run on ECS Fargate (serverless containers) and communicate through the event bus. No direct service-to-service HTTP calls for async work.</div>
+      <div class="lc-services">
+        <div class="lc-svc">Auth Service</div>
+        <div class="lc-svc">Job Service</div>
+        <div class="lc-svc">Messaging Service</div>
+        <div class="lc-svc">Profile Service</div>
+        <div class="lc-svc">Notification Service</div>
+        <div class="lc-svc">Billing Service</div>
+        <div class="lc-svc">Search Service</div>
+        <div class="lc-svc">Analytics Service</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>Why NestJS for all services?</strong> Consistency across the team. When an engineer needs to move from the Job Service to the Messaging Service for a sprint, the architecture, decorators, module system, and testing patterns are identical. The learning curve is near-zero. NestJS also enforces dependency injection — unit testing is straightforward because services declare their dependencies explicitly.</p>
+        <p style="margin-top:12px;"><strong>Service-to-service sync calls (rare):</strong> Most inter-service communication is async through the event bus. The two exceptions: Auth Service is called synchronously by all other services to validate an incoming JWT (unavoidable — it's a hard dependency). Billing Service is called synchronously by Messaging Service for the quota check (must be in-path to prevent sends before the response).</p>
+        <p style="margin-top:12px;"><strong>ECS Fargate scaling:</strong> Each service has its own auto-scaling policy. Messaging Service scales on SQS queue depth (when the campaign queue grows, spin up more workers). Notification Service scales on event rate. This means a huge campaign send only scales the services involved, not the whole system.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 5 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 05</div>
+      <div class="lc-icon">🚌</div>
+      <div class="lc-title txt-c4">Event Bus Layer</div>
+      <div class="lc-body">The connective tissue of the entire system. SNS for fan-out, SQS for guaranteed delivery and buffering, EventBridge for scheduled work. This is what makes services independent of each other.</div>
+      <div class="lc-services">
+        <div class="lc-svc">AWS SNS (topics)</div>
+        <div class="lc-svc">AWS SQS (queues + DLQ)</div>
+        <div class="lc-svc">EventBridge (cron rules)</div>
+        <div class="lc-svc">Kinesis Firehose</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>The SNS → SQS pattern explained:</strong> SNS is a pub/sub broker — it receives a published event and simultaneously pushes a copy to all subscribed SQS queues. SQS is a durable queue — it holds the message until a consumer explicitly deletes it after successful processing. If a consumer crashes mid-processing, the message becomes visible again after the visibility timeout and another consumer picks it up. No message is ever lost.</p>
+        <p style="margin-top:12px;"><strong>Dead Letter Queue (DLQ):</strong> Each SQS queue is configured with a DLQ. After 3 failed processing attempts, the message is moved to the DLQ. CloudWatch monitors DLQ depth. Any message in the DLQ is a data consistency bug — it means something happened (a job was posted, a message was sent) but a downstream service failed to process it. The on-call engineer investigates and can replay from the DLQ.</p>
+        <p style="margin-top:12px;"><strong>Kinesis Firehose:</strong> Analytics events (message opened, profile viewed, search query performed) are extremely high-volume and low-value individually. Instead of routing them through SQS → service → database, they stream directly into S3 via Kinesis Firehose in micro-batches every 60 seconds. This makes analytics collection essentially free to operate.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 6 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 06</div>
+      <div class="lc-icon">🗄️</div>
+      <div class="lc-title txt-c5">Data Layer</div>
+      <div class="lc-body">Five distinct data stores, each chosen for the access patterns of the services that use it. Aurora PostgreSQL for relational data, DynamoDB for messages, Redis for caching and real-time, OpenSearch for full-text search, S3 + Redshift for analytics.</div>
+      <div class="lc-services">
+        <div class="lc-svc">Aurora PostgreSQL</div>
+        <div class="lc-svc">DynamoDB</div>
+        <div class="lc-svc">ElastiCache Redis</div>
+        <div class="lc-svc">OpenSearch</div>
+        <div class="lc-svc">S3</div>
+        <div class="lc-svc">Redshift Serverless</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>Why not just one database?</strong> Different data has different shapes, access patterns, and scale requirements. Forcing everything into PostgreSQL would work at low scale but degrade at 300K users with millions of messages. Using purpose-built stores means each one operates in its sweet spot: Aurora for transactions, DynamoDB for key-value at scale, Redis for sub-millisecond lookups, OpenSearch for full-text relevance, Redshift for analytical aggregations.</p>
+        <p style="margin-top:12px;"><strong>Redis — three roles in one cluster:</strong> (1) JWT token caching — instead of hitting Cognito on every API request, the Auth Service caches validated token claims in Redis for 5 minutes. (2) Rate limit counters — atomic INCR/DECR for quota management. (3) WebSocket session registry — maintains a mapping of <code>userId → connectionId</code> for real-time message delivery.</p>
+        <p style="margin-top:12px;"><strong>S3 as the foundation for everything binary:</strong> Resumes, profile pictures, generated PDF invoices, exported reports, and raw analytics event logs all live in S3. It's infinitely scalable, 99.999999999% durable, and costs fractions of a cent per GB per month. CloudFront sits in front of S3 for files that need to be served fast (profile pictures, job company logos).</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 7 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 07</div>
+      <div class="lc-icon">🔧</div>
+      <div class="lc-title txt-c7">DevOps / Observability Layer</div>
+      <div class="lc-body">The operational backbone. ECS + ECR for containerized deployments, CodePipeline for CI/CD, Datadog for distributed tracing and alerting, Sentry for application error tracking.</div>
+      <div class="lc-services">
+        <div class="lc-svc">ECS Fargate + ECR</div>
+        <div class="lc-svc">CodePipeline / CodeBuild</div>
+        <div class="lc-svc">Datadog APM</div>
+        <div class="lc-svc">Sentry</div>
+        <div class="lc-svc">CloudWatch</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>The deployment pipeline:</strong> Engineer pushes to <code>main</code> branch → CodeBuild runs tests + lints → Docker image is built and pushed to ECR with the git commit SHA as the tag → CodeDeploy does a Blue/Green deployment on ECS. A new task set starts, traffic shifts 10% → 50% → 100% over 5 minutes. If error rate spikes, automatic rollback triggers. Zero-downtime deployments.</p>
+        <p style="margin-top:12px;"><strong>Datadog distributed tracing:</strong> Every service injects a trace ID into the response headers. If a recruiter reports "my campaign send was slow," the support engineer looks up that request's trace ID in Datadog and sees a waterfall diagram showing every service call, every database query, and exactly where the latency was introduced — down to the millisecond.</p>
+        <p style="margin-top:12px;"><strong>Alerts that wake you up at night (and the ones that shouldn't):</strong> Critical alerts (P1): DLQ message count > 0, Aurora failover detected, API Gateway 5xx rate > 1%, Billing Service unreachable. High (P2): Campaign send queue depth > 10,000 (scaling event), Redis memory > 80%, search index lag > 30 seconds. Informational: New corporate signup, daily active user milestones.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+    <!-- Layer 8 -->
+    <div class="layer-card" onclick="toggleLayer(this)">
+      <div class="lc-num">LAYER 08</div>
+      <div class="lc-icon">🌐</div>
+      <div class="lc-title txt-c6">External Services</div>
+      <div class="lc-body">Third-party APIs the platform depends on but doesn't own. Payments (Stripe + Razorpay), push notifications (FCM + APNs via SNS), email (SES), SMS OTP (MSG91), and AI (AWS Bedrock).</div>
+      <div class="lc-services">
+        <div class="lc-svc">Stripe</div>
+        <div class="lc-svc">Razorpay (India)</div>
+        <div class="lc-svc">AWS SES (email)</div>
+        <div class="lc-svc">FCM + APNs</div>
+        <div class="lc-svc">MSG91 / Twilio (SMS)</div>
+        <div class="lc-svc">AWS Bedrock (AI)</div>
+      </div>
+      <div class="lc-expand">
+        <p><strong>Stripe + Razorpay — why both?</strong> Stripe is the global standard for card payments and SaaS subscriptions. But in India, UPI is the dominant payment rail (over 60% of B2B transactions for SMEs). Razorpay natively supports UPI, NEFT, IMPS, and generates GST-compliant invoices. For our corporate clients in India, Razorpay is not optional — it's a business requirement.</p>
+        <p style="margin-top:12px;"><strong>AWS Bedrock for AI features:</strong> Bedrock gives us access to Claude, Titan, and Llama models without running our own GPU cluster. Current uses: (1) Resume PDF parsing — extract structured skills/education from unstructured text. (2) Job description enhancement — suggest missing skills requirements. (3) Candidate-job matching score — semantic similarity between candidate profile and job description. Using Bedrock means zero GPU ops overhead for a 10-person team.</p>
+        <p style="margin-top:12px;"><strong>All external calls are wrapped:</strong> Every call to an external service goes through a wrapper class that handles retries with exponential backoff, circuit breaking (stop calling SES if it's returning errors, use a queue instead), and timeout enforcement. No raw <code>fetch</code> calls to Stripe in the codebase.</p>
+      </div>
+      <div class="lc-toggle"><span class="arrow">▶</span> Read full layer detail</div>
+    </div>
+
+  </div>
+</section>
+
+<div class="div"></div>
+
+<!-- SERVICES DEEP DIVE -->
+<section id="services">
+  <div class="section-header reveal">
+    <div class="section-tag">Chapter 03 — Services Explained</div>
+    <h2 class="section-title">Every microservice, its job, and its connections</h2>
+    <p class="section-desc">Select any service to read a full breakdown — what it does, what calls it, what it calls, and what data store it owns.</p>
+  </div>
+
+  <div class="svc-grid reveal">
+    <div class="svc-tabs">
+      <div class="stab active" onclick="showSvc(this,'svc-auth')">
+        <div class="stab-dot" style="background: var(--c1)"></div>
+        <div class="stab-lbl">Auth Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-job')">
+        <div class="stab-dot" style="background: var(--c3)"></div>
+        <div class="stab-lbl">Job Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-msg')">
+        <div class="stab-dot" style="background: var(--c3)"></div>
+        <div class="stab-lbl">Messaging Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-profile')">
+        <div class="stab-dot" style="background: var(--c3)"></div>
+        <div class="stab-lbl">Profile Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-notif')">
+        <div class="stab-dot" style="background: var(--c3)"></div>
+        <div class="stab-lbl">Notification Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-billing')">
+        <div class="stab-dot" style="background: var(--c6)"></div>
+        <div class="stab-lbl">Billing Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-search')">
+        <div class="stab-dot" style="background: var(--c4)"></div>
+        <div class="stab-lbl">Search Service</div>
+      </div>
+      <div class="stab" onclick="showSvc(this,'svc-analytics')">
+        <div class="stab-dot" style="background: var(--c7)"></div>
+        <div class="stab-lbl">Analytics Service</div>
+      </div>
+    </div>
+
+    <div>
+      <!-- Auth -->
+      <div id="svc-auth" class="svc-panel active">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(96,165,250,0.1); color: var(--c1)">🔐</div>
+          <div>
+            <div class="sp-title">Auth Service</div>
+            <div class="sp-subtitle">IDENTITY · SESSION · ROLE-BASED ACCESS</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>The Auth Service is the only service that every other service depends on. Its job: <strong>verify who you are and what you're allowed to do.</strong></p>
+          <p>It delegates the heavy lifting — user storage, MFA, token rotation, device sessions — to <strong>AWS Cognito</strong>, which is a battle-tested identity provider. The Auth Service wraps Cognito with a thin NestJS layer that adds business-logic-level access control: not just "is this token valid" (Cognito handles that) but "can this specific role within this organization create job postings?"</p>
+          <p><strong>Role model:</strong> An Organization has Members. Each Member has a Role: <code>ORG_ADMIN</code>, <code>RECRUITER</code>, or <code>VIEWER</code>. Every API request carries a JWT with the member's role. The Auth Service exposes a <code>checkPermission(action, role)</code> function that other services call. Centralized permission logic means changing what a VIEWER can do requires changing one line in one place.</p>
+        </div>
+        <div class="sp-section-title">RECEIVES CALLS FROM</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">Every microservice</div>
+          <div class="sp-conn in">API Gateway JWT Authorizer</div>
+        </div>
+        <div class="sp-section-title">CALLS / DEPENDS ON</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">AWS Cognito (user pools)</div>
+          <div class="sp-conn out">Aurora PostgreSQL (org/role lookup)</div>
+          <div class="sp-conn out">Redis (JWT caching)</div>
+        </div>
+        <div class="sp-section-title">DATA STORE OWNED</div>
+        <div class="sp-connections">
+          <div class="sp-conn">users table (Aurora)</div>
+          <div class="sp-conn">organizations table (Aurora)</div>
+          <div class="sp-conn">members table (Aurora)</div>
+        </div>
+        <table class="flow-table">
+          <tr><th>Operation</th><th>How it works</th></tr>
+          <tr><td>Login</td><td>Calls Cognito InitiateAuth, gets tokens, caches in Redis, returns access + refresh tokens.</td></tr>
+          <tr><td>Token validation</td><td>Other services call checkToken(jwt) → Redis cache hit (5-min TTL) → Cognito verify only on cache miss.</td></tr>
+          <tr><td>Permission check</td><td>Extracts role from JWT claims, runs against permission matrix, throws ForbiddenException if denied.</td></tr>
+          <tr><td>Password reset</td><td>Delegates entirely to Cognito forgot-password flow + SES email.</td></tr>
+        </table>
+      </div>
+
+      <!-- Job -->
+      <div id="svc-job" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(251,146,60,0.1); color: var(--c3)">💼</div>
+          <div>
+            <div class="sp-title">Job Service</div>
+            <div class="sp-subtitle">JOB LIFECYCLE · POSTING · STATUS MANAGEMENT</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>The Job Service owns the full lifecycle of every job posting on the platform: creation, editing, activation, pausing, expiry, and deletion.</p>
+          <p>When a recruiter submits a new job, it lands here. The service validates business rules (is this organization's account active? does the recruiter's role allow job creation?), persists to Aurora, and publishes the <code>job_published</code> event. It never directly calls Search or Notification services — it fires an event and trusts the bus to do the rest.</p>
+          <p><strong>The status machine:</strong> <code>DRAFT → ACTIVE → PAUSED → EXPIRED</code>. EventBridge runs a daily Lambda that queries Aurora for jobs where <code>expires_at &lt; NOW()</code> and transitions them to <code>EXPIRED</code>, which fires a <code>job_expired</code> event that Search Service uses to remove from the index.</p>
+        </div>
+        <div class="sp-section-title">RECEIVES CALLS FROM</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">Corporate Web (POST /jobs)</div>
+          <div class="sp-conn in">Corporate Web (PATCH /jobs/:id)</div>
+        </div>
+        <div class="sp-section-title">PUBLISHES EVENTS</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">job_published → SNS</div>
+          <div class="sp-conn out">job_expired → SNS</div>
+          <div class="sp-conn out">job_updated → SNS</div>
+        </div>
+        <div class="sp-section-title">DATA STORE OWNED</div>
+        <div class="sp-connections">
+          <div class="sp-conn">jobs table (Aurora)</div>
+          <div class="sp-conn">job_skills table (Aurora)</div>
+        </div>
+        <table class="flow-table">
+          <tr><th>Endpoint</th><th>Description</th></tr>
+          <tr><td>POST /jobs</td><td>Create draft or active job posting. Validates required fields, org limits.</td></tr>
+          <tr><td>PATCH /jobs/:id</td><td>Update job fields. If status changes to ACTIVE, publishes job_published.</td></tr>
+          <tr><td>GET /jobs</td><td>List org's jobs with pagination and status filter.</td></tr>
+          <tr><td>DELETE /jobs/:id</td><td>Soft delete — sets status=DELETED, publishes job_removed for search deindex.</td></tr>
+        </table>
+      </div>
+
+      <!-- Messaging -->
+      <div id="svc-msg" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(251,146,60,0.1); color: var(--c3)">💬</div>
+          <div>
+            <div class="sp-title">Messaging Service</div>
+            <div class="sp-subtitle">CAMPAIGNS · CONVERSATIONS · QUOTA · COOLDOWN</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>The most complex and business-critical service in the system. It handles two distinct workflows: <strong>bulk campaign sends</strong> (one recruiter → many candidates) and <strong>1-on-1 conversation threads</strong> (ongoing dialogue after initial contact).</p>
+          <p>Before any message is sent, it performs three atomic Redis checks: quota remaining, 30-day candidate cooldown, and candidate consent status. This triple-gate system is what prevents spam and protects the platform's reputation.</p>
+          <p><strong>Campaign processing architecture:</strong> A large campaign (say, 5,000 candidates) isn't sent synchronously in a single request. The campaign is split into micro-batches of 50 and queued into SQS. Multiple Messaging Service workers process in parallel. This architecture allows the POST /campaigns/send endpoint to respond in &lt;100ms even for massive campaigns, while actual delivery happens over minutes in the background.</p>
+        </div>
+        <div class="sp-section-title">RECEIVES CALLS FROM</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">Corporate Web</div>
+          <div class="sp-conn in">Candidate App (replies)</div>
+        </div>
+        <div class="sp-section-title">SYNCS WITH (real-time)</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">Billing Service (quota check)</div>
+          <div class="sp-conn out">Redis (cooldown + consent)</div>
+          <div class="sp-conn out">DynamoDB (write message)</div>
+        </div>
+        <div class="sp-section-title">PUBLISHES EVENTS</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">message_sent → SNS</div>
+          <div class="sp-conn out">campaign_completed → SNS</div>
+        </div>
+        <table class="flow-table">
+          <tr><th>Step</th><th>Detail</th></tr>
+          <tr><td>Quota check</td><td>Redis DECR org:{id}:quota. Atomic — cannot overdraft even under concurrent load.</td></tr>
+          <tr><td>Cooldown check</td><td>Redis EXISTS cooldown:{orgId}:{candidateId}. 30-day TTL key set on first message.</td></tr>
+          <tr><td>Consent check</td><td>Redis HGET candidate:prefs:{id} "paused". Mirrors PostgreSQL, updated on preference change.</td></tr>
+          <tr><td>Persist</td><td>Write to DynamoDB messages table. PK=conversationId, SK=createdAt.</td></tr>
+          <tr><td>Publish</td><td>SNS topic receives message_sent event. Notification + Analytics consume independently.</td></tr>
+        </table>
+      </div>
+
+      <!-- Profile -->
+      <div id="svc-profile" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(251,146,60,0.1); color: var(--c3)">👤</div>
+          <div>
+            <div class="sp-title">Profile Service</div>
+            <div class="sp-subtitle">RESUME · SKILLS · PREFERENCES · AI PARSING</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>Owns everything about a candidate's identity on the platform: profile data, resume, skills, experience, education, preferences, and consent settings.</p>
+          <p>The key technical challenge is the <strong>resume ingestion pipeline</strong>. When a candidate uploads a PDF resume, we need to extract structured data (skills, education, work experience) from unstructured text. This is done asynchronously via AWS Bedrock (Claude model).</p>
+          <p><strong>Resume pipeline:</strong> Upload → S3 (via presigned URL) → S3 event trigger → Lambda → ClamAV virus scan → if clean, call Bedrock with the PDF content → Bedrock returns structured JSON → write to PostgreSQL → fire <code>profile_updated</code> event → Search Service re-indexes the candidate. The whole pipeline takes 5–15 seconds. The candidate sees "Processing resume..." in the UI during this time.</p>
+        </div>
+        <div class="sp-section-title">RECEIVES CALLS FROM</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">Candidate App/Web</div>
+          <div class="sp-conn in">Search Service (profile lookups)</div>
+          <div class="sp-conn in">Messaging Service (consent check)</div>
+        </div>
+        <div class="sp-section-title">CALLS / DEPENDS ON</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">S3 (file storage)</div>
+          <div class="sp-conn out">AWS Bedrock (AI parsing)</div>
+          <div class="sp-conn out">Aurora PostgreSQL</div>
+        </div>
+        <div class="sp-section-title">PUBLISHES EVENTS</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">profile_updated → SNS</div>
+        </div>
+      </div>
+
+      <!-- Notification -->
+      <div id="svc-notif" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(251,146,60,0.1); color: var(--c3)">🔔</div>
+          <div>
+            <div class="sp-title">Notification Service</div>
+            <div class="sp-subtitle">WEBSOCKET · PUSH · EMAIL · DELIVERY ROUTING</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>A pure consumer — it never initiates anything. It listens to events on the bus and delivers them to users through the most appropriate channel based on the user's current state.</p>
+          <p>The delivery priority is: <strong>WebSocket first</strong> (if the user is online), then <strong>mobile push</strong> (if they have device tokens), then <strong>email</strong> (always as a fallback). This ensures a candidate who is actively using the app gets an instant in-app notification, while an offline candidate gets woken up by their phone.</p>
+          <p>It also enforces <strong>quiet hours</strong> (no push between 10 PM and 8 AM per the candidate's timezone) and <strong>frequency caps</strong> (max 3 notifications per day from the same company) using Redis counters.</p>
+        </div>
+        <div class="sp-section-title">CONSUMES EVENTS</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">message_sent (SQS)</div>
+          <div class="sp-conn in">job_published (SQS)</div>
+          <div class="sp-conn in">campaign_completed (SQS)</div>
+        </div>
+        <div class="sp-section-title">CALLS / DEPENDS ON</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">Redis (WebSocket registry)</div>
+          <div class="sp-conn out">AWS SNS Mobile (FCM/APNs)</div>
+          <div class="sp-conn out">AWS SES (email)</div>
+          <div class="sp-conn out">WebSocket API Gateway</div>
+        </div>
+      </div>
+
+      <!-- Billing -->
+      <div id="svc-billing" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(251,191,36,0.1); color: var(--c6)">💳</div>
+          <div>
+            <div class="sp-title">Billing Service</div>
+            <div class="sp-subtitle">QUOTAS · SUBSCRIPTIONS · PAYMENTS · INVOICES</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>The revenue protection layer. Every corporate client has a subscription tier with a monthly message quota. The Billing Service owns the source of truth for quotas and handles all payment processing.</p>
+          <p>The critical piece is the <strong>Redis atomic quota counter</strong>. When a corporate account is created or renewed, Billing Service writes a counter to Redis: <code>org:1234:quota = 5000</code>. The Messaging Service DECRements this counter atomically before every send. Redis DECR is guaranteed atomic — even if 100 concurrent campaign workers are running, this counter can never go negative.</p>
+          <p>Invoices are generated as PDFs using Puppeteer, stored in S3, and delivered via SES. For Indian corporate clients, Razorpay generates GST-compliant invoices natively. For international clients, Stripe handles everything.</p>
+        </div>
+        <div class="sp-section-title">CALLED BY (sync)</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">Messaging Service (quota check)</div>
+          <div class="sp-conn in">Corporate Web (billing dashboard)</div>
+        </div>
+        <div class="sp-section-title">CALLS / DEPENDS ON</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">Stripe API</div>
+          <div class="sp-conn out">Razorpay API</div>
+          <div class="sp-conn out">Redis (quota counters)</div>
+          <div class="sp-conn out">Aurora (billing ledger)</div>
+          <div class="sp-conn out">S3 (invoice storage)</div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div id="svc-search" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(52,211,153,0.1); color: var(--c4)">🔍</div>
+          <div>
+            <div class="sp-title">Search Service</div>
+            <div class="sp-subtitle">CANDIDATES · JOBS · FULL-TEXT · AI MATCHING</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>Handles two search use cases: <strong>recruiters searching for candidates</strong>, and <strong>candidates browsing job listings</strong>. Both use OpenSearch with custom mappings optimized for their respective queries.</p>
+          <p>The <code>candidates_v1</code> index stores structured profile data — skills (as keyword array for exact match filtering), location, graduation year, open-to-work status, and an embeddings vector for semantic similarity matching. The <code>jobs_v1</code> index stores job descriptions with analyzed text fields for full-text search.</p>
+          <p><strong>AI matching layer:</strong> When a recruiter opens the "Recommended Candidates" tab for a job, the Search Service calls Bedrock to generate an embedding vector for the job description. It then runs a k-NN (nearest neighbor) query against the candidate embeddings in OpenSearch, returning the most semantically similar profiles — candidates who match the spirit of the role even if they don't use the exact same keywords.</p>
+        </div>
+        <div class="sp-section-title">RECEIVES CALLS FROM</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">Corporate Web (candidate search)</div>
+          <div class="sp-conn in">Candidate App (job browse)</div>
+        </div>
+        <div class="sp-section-title">CONSUMES EVENTS</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">job_published (SQS)</div>
+          <div class="sp-conn in">profile_updated (SQS)</div>
+        </div>
+        <div class="sp-section-title">CALLS / DEPENDS ON</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">OpenSearch (both indices)</div>
+          <div class="sp-conn out">AWS Bedrock (embeddings)</div>
+        </div>
+      </div>
+
+      <!-- Analytics -->
+      <div id="svc-analytics" class="svc-panel">
+        <div class="sp-header">
+          <div class="sp-icon" style="background: rgba(148,163,184,0.1); color: var(--c7)">📊</div>
+          <div>
+            <div class="sp-title">Analytics Service</div>
+            <div class="sp-subtitle">CAMPAIGN METRICS · HIRE FUNNEL · ROI REPORTING</div>
+          </div>
+        </div>
+        <div class="sp-body">
+          <p>A pure consumer that transforms raw events into business insights. It powers the corporate dashboard's campaign analytics: delivery rate, open rate, response rate, hire funnel progression, and cost-per-hire calculations.</p>
+          <p><strong>The pipeline:</strong> Raw events from SQS flow into the Analytics Service, which writes them to S3 via Kinesis Firehose. AWS Glue runs ETL jobs nightly to transform raw event logs into clean dimensional tables in Redshift Serverless. The corporate dashboard queries Redshift for charts — queries are fast because data is pre-aggregated.</p>
+          <p>For the real-time dashboard widgets (e.g., "live campaign progress"), Analytics Service maintains lightweight Redis counters that update in real-time. These are cheaper and faster than querying Redshift for live data.</p>
+        </div>
+        <div class="sp-section-title">CONSUMES EVENTS</div>
+        <div class="sp-connections">
+          <div class="sp-conn in">message_sent, message_opened</div>
+          <div class="sp-conn in">job_published, profile_viewed</div>
+          <div class="sp-conn in">campaign_completed</div>
+        </div>
+        <div class="sp-section-title">CALLS / DEPENDS ON</div>
+        <div class="sp-connections">
+          <div class="sp-conn out">Kinesis Firehose → S3</div>
+          <div class="sp-conn out">Redshift Serverless</div>
+          <div class="sp-conn out">Redis (live counters)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="div"></div>
+
+<!-- FULL FLOW NARRATIVE -->
+<section id="narrative">
+  <div class="section-header reveal">
+    <div class="section-tag">Chapter 04 — Complete Request Trace</div>
+    <h2 class="section-title">Every hop, every millisecond</h2>
+    <p class="section-desc">A recruiter sends one recruiting message. Here is every single system call that happens — in order, with timings — from button click to push notification.</p>
+  </div>
+
+  <div class="narrative-flow reveal">
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c8" style="border-color: var(--c8);">T+0</div>
+        <div class="nf-svc-name">Browser</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">Recruiter clicks "Send Message"</div>
+        <div class="nf-body">The React handler fires, validates the form, attaches the JWT from local state, and fires <strong>POST /api/messaging/send</strong> to the API endpoint. The network request leaves the browser. Total time at this point: <strong>0ms</strong>.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c2" style="border-color: var(--c2);">T+12ms</div>
+        <div class="nf-svc-name">CloudFront + WAF</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">Request hits the edge in Mumbai</div>
+        <div class="nf-body">CloudFront's Mumbai PoP receives the packet. WAF inspects headers, body length, and IP reputation. <strong>Clean</strong> — request is forwarded to API Gateway via AWS backbone (not public internet). <strong>+12ms</strong> total.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c2" style="border-color: var(--c2);">T+18ms</div>
+        <div class="nf-svc-name">API Gateway</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">JWT validated, request routed</div>
+        <div class="nf-body">API Gateway's Cognito authorizer validates the JWT. Cache hit in Cognito (token was validated 2 minutes ago). Claims extracted: orgId, userId, role=RECRUITER. Request forwarded via VPC Link to the Messaging Service container. <strong>+18ms</strong> total.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c3" style="border-color: var(--c3);">T+22ms</div>
+        <div class="nf-svc-name">Messaging Service</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">Service receives request, runs pre-flight checks</div>
+        <div class="nf-body">NestJS controller receives the request. Extracts orgId + candidateId + jobId. Fires three Redis commands in a pipeline (sent in one round-trip):</div>
+        <div class="nf-code">
+DECR   org:<span class="str">1234</span>:quota            → <span class="kw">4876</span> (OK)
+EXISTS cooldown:<span class="str">1234</span>:candidate:<span class="str">9901</span> → <span class="kw">0</span> (not cooled, OK)
+HGET   candidate:prefs:<span class="str">9901</span> paused  → <span class="kw">nil</span> (not paused, OK)
+<span class="cmt">// All passed. Redis pipeline: ~3ms round trip</span>
+        </div>
+        <div class="nf-body" style="margin-top:10px;">Redis responds in <strong>3ms</strong>. All three checks passed. Total: <strong>+25ms</strong>.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c5" style="border-color: var(--c5);">T+35ms</div>
+        <div class="nf-svc-name">DynamoDB</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">Message written to DynamoDB</div>
+        <div class="nf-body">The message record is written to the <code>messages</code> table. <strong>PK</strong>=<code>conv#1234#9901</code>, <strong>SK</strong>=<code>2026-03-01T09:12:45.234Z</code>, content, status=DELIVERED. DynamoDB write in the same AWS region: <strong>~10ms</strong>. Total: <strong>+35ms</strong>.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c4" style="border-color: var(--c4);">T+38ms</div>
+        <div class="nf-svc-name">API Response</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">201 Created returned to the browser</div>
+        <div class="nf-body">Messaging Service returns <code>201</code> with the new message ID. API Gateway → CloudFront → browser. <strong>The recruiter's UI shows the message as "Sent" at T+38ms.</strong> Everything after this is async — the candidate experience happens in parallel without blocking the recruiter.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c4" style="border-color: var(--c4);">T+40ms</div>
+        <div class="nf-svc-name">Event Bus</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">message_sent event fans out to two queues</div>
+        <div class="nf-body">Messaging Service publishes to SNS topic <code>message-events</code>. SNS fans out simultaneously to <strong>SQS:notification-queue</strong> and <strong>SQS:analytics-queue</strong>. Both receive the message within 2ms of the SNS publish. <strong>+40ms</strong>.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c3" style="border-color: var(--c3);">T+55ms</div>
+        <div class="nf-svc-name">Notification Service</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">Notification Service picks up the event</div>
+        <div class="nf-body">A Notification Service worker polls its SQS queue (long-polling, max 1s wait). It picks up the <code>message_sent</code> event. It checks Redis: <strong>is candidate 9901 online?</strong></div>
+        <div class="nf-code">
+<span class="kw">GET</span> ws:user:<span class="str">9901</span>:connectionId → <span class="str">"ABC123DEF456"</span>
+<span class="cmt">// Candidate is online via WebSocket</span>
+        </div>
+        <div class="nf-body" style="margin-top:10px;">Redis returns a connection ID. Candidate is online.</div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c8" style="border-color: var(--c8);">T+65ms</div>
+        <div class="nf-svc-name">Candidate App</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">✅ Candidate sees the message in real-time</div>
+        <div class="nf-body">Notification Service calls <strong>WebSocket API Gateway PostToConnection</strong> with the connection ID. The WebSocket server pushes a <code>NEW_MESSAGE</code> event to the candidate's open connection. The Candidate App's WebSocket handler receives it, updates the inbox state, and the <strong>notification badge appears on screen.</strong></div>
+        <div class="nf-body" style="margin-top:12px; color: var(--c4);"><strong>Total time from button click to candidate notification: ~65ms.</strong></div>
+      </div>
+    </div>
+
+    <div class="nf-step">
+      <div class="nf-left">
+        <div class="nf-badge txt-c7" style="border-color: var(--c7);">T+80ms</div>
+        <div class="nf-svc-name">Analytics</div>
+      </div>
+      <div class="nf-content">
+        <div class="nf-title">Analytics Service processes the event (async)</div>
+        <div class="nf-body">The Analytics worker processes from its SQS queue. Increments Redis live counter <code>campaign:5678:sent</code> by 1. Writes the raw event to Kinesis Firehose → buffered and flushed to S3 in the next 60-second batch. The recruiter's campaign dashboard shows <code>Sent: 1</code> update within the next refresh cycle.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="div"></div>
+
+<!-- TECH DECISIONS -->
+<section id="decisions">
+  <div class="section-header reveal">
+    <div class="section-tag">Chapter 05 — Technology Decisions</div>
+    <h2 class="section-title">Why each technology was chosen</h2>
+    <p class="section-desc">Every technical choice has a reason. Here's the reasoning for each major decision — and what we'd switch to if requirements changed.</p>
+  </div>
+
+  <div class="decision-grid reveal">
+
+    <div class="decision-card">
+      <div class="dc-q">Frontend Framework — Why Next.js over React SPA or Vue?</div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">React SPA (CRA)</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Vue.js + Nuxt</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Remix</span></div>
+      <div class="dc-row"><span class="dc-opt">✅ Chosen</span><span class="dc-cho">Next.js 14</span></div>
+      <div class="dc-row"><span class="dc-opt">Reason</span><span class="dc-cho why">SSR for job listing pages (SEO), App Router for streaming, huge ecosystem, TypeScript-first</span></div>
+      <div class="dc-row"><span class="dc-opt">Migration cost</span><span class="dc-cho" style="color: var(--c6)">Low — swap in Remix or SvelteKit in ~2 sprints</span></div>
+    </div>
+
+    <div class="decision-card">
+      <div class="dc-q">Backend Framework — Why NestJS over Express or Fastify?</div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Express.js</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Fastify</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Go + Gin</span></div>
+      <div class="dc-row"><span class="dc-opt">✅ Chosen</span><span class="dc-cho">NestJS (TypeScript)</span></div>
+      <div class="dc-row"><span class="dc-opt">Reason</span><span class="dc-cho why">Dependency injection enforces testability. Consistent patterns across 8 services. Decorators reduce boilerplate.</span></div>
+      <div class="dc-row"><span class="dc-opt">Migration cost</span><span class="dc-cho" style="color: var(--c5)">High — significant rewrite. Go would be chosen if we scaled to 50+ engineers.</span></div>
+    </div>
+
+    <div class="decision-card">
+      <div class="dc-q">Primary Database — Why Aurora over RDS PostgreSQL or PlanetScale?</div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Standard RDS PostgreSQL</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">PlanetScale (MySQL)</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Supabase</span></div>
+      <div class="dc-row"><span class="dc-opt">✅ Chosen</span><span class="dc-cho">Aurora PostgreSQL</span></div>
+      <div class="dc-row"><span class="dc-opt">Reason</span><span class="dc-cho why">Auto-scaling storage, sub-30s failover, up to 15 read replicas, same API as PostgreSQL</span></div>
+      <div class="dc-row"><span class="dc-opt">Migration cost</span><span class="dc-cho" style="color: var(--c4)">Zero — Aurora is wire-compatible with PostgreSQL. Migrate with pg_dump/restore.</span></div>
+    </div>
+
+    <div class="decision-card">
+      <div class="dc-q">Mobile — Why native Swift/Kotlin vs React Native or Flutter?</div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">React Native</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Flutter (Dart)</span></div>
+      <div class="dc-row"><span class="dc-opt">✅ Chosen</span><span class="dc-cho">Native (Swift + Kotlin)</span></div>
+      <div class="dc-row"><span class="dc-opt">Reason</span><span class="dc-cho why">Push notification reliability is a core product promise. Native gives best battery life and APNs/FCM reliability.</span></div>
+      <div class="dc-row"><span class="dc-opt">Migration cost</span><span class="dc-cho" style="color: var(--c6)">Medium — Flutter is a viable path if team grows and cross-platform speed becomes priority.</span></div>
+    </div>
+
+    <div class="decision-card">
+      <div class="dc-q">Message Queue — Why SQS over Kafka or RabbitMQ?</div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Apache Kafka (MSK)</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">RabbitMQ (Amazon MQ)</span></div>
+      <div class="dc-row"><span class="dc-opt">✅ Chosen</span><span class="dc-cho">AWS SQS + SNS</span></div>
+      <div class="dc-row"><span class="dc-opt">Reason</span><span class="dc-cho why">Zero operational overhead. Fully managed. At our scale, SQS is 10x cheaper than MSK. No Kafka cluster to maintain.</span></div>
+      <div class="dc-row"><span class="dc-opt">When to migrate</span><span class="dc-cho why">If we need event replay for 7+ days, complex stream processing, or > 1M events/day consistently.</span></div>
+    </div>
+
+    <div class="decision-card">
+      <div class="dc-q">Search — Why OpenSearch over ElasticSearch or Typesense?</div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">ElasticSearch (Elastic Cloud)</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Typesense (self-hosted)</span></div>
+      <div class="dc-row"><span class="dc-opt">Option considered</span><span class="dc-cho">Algolia</span></div>
+      <div class="dc-row"><span class="dc-opt">✅ Chosen</span><span class="dc-cho">AWS OpenSearch</span></div>
+      <div class="dc-row"><span class="dc-opt">Reason</span><span class="dc-cho why">Fully managed in AWS ecosystem. Supports vector search for AI matching. No separate billing account to manage.</span></div>
+      <div class="dc-row"><span class="dc-opt">Migration cost</span><span class="dc-cho" style="color: var(--c6)">Medium — Elasticsearch is API-compatible. Algolia would require client SDK changes.</span></div>
+    </div>
+
+  </div>
+</section>
+
+<div class="div"></div>
+
+<!-- ISSUES -->
+<section id="issues">
+  <div class="section-header reveal">
+    <div class="section-tag">Chapter 06 — Known Issues & Mitigations</div>
+    <h2 class="section-title">What can go wrong — and how we've planned for it</h2>
+    <p class="section-desc">No system is perfect. These are the documented failure modes, their severity, which components they affect, and what we do about each one.</p>
+  </div>
+
+  <div class="issues-grid reveal">
+
+    <div class="issue-card">
+      <div class="ic-sev sev-crit">CRITICAL</div>
+      <div class="ic-title">Aurora Primary DB Failure</div>
+      <div class="ic-body"><strong>What happens:</strong> The primary Aurora instance crashes. All write operations (new jobs, new messages, profile updates) fail. Read replicas can still serve reads for up to 30 seconds before Aurora auto-promotes a replica to primary.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> Aurora Multi-AZ is always enabled. Failover is automatic in &lt;30 seconds. RDS Proxy holds client connections open during failover — services reconnect automatically. CloudWatch alarm fires immediately on failover detection.</div>
+      <div class="ic-layer">Layer: Data · Affects: All write operations</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-crit">CRITICAL</div>
+      <div class="ic-title">Redis Cache Cluster Failure</div>
+      <div class="ic-body"><strong>What happens:</strong> ElastiCache Redis cluster fails. JWT cache is gone — every API request now hits Cognito directly (10ms → 80ms latency per request). Quota counters are gone — Billing Service falls back to DB, but under load this could allow slight quota overdraft.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> ElastiCache Multi-AZ with automatic failover. Quota counter writes are duplicated to PostgreSQL with a 5-minute delay, limiting worst-case overdraft to 5 minutes of traffic before reconciliation.</div>
+      <div class="ic-layer">Layer: Data · Affects: Auth, Messaging, Notification</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-high">HIGH</div>
+      <div class="ic-title">Campaign Fan-Out Overload</div>
+      <div class="ic-body"><strong>What happens:</strong> A corporate client launches a 50,000-candidate campaign. The SQS queue depth spikes. Messaging Service workers can't keep up. Queue depth grows, messages sit for hours.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> SQS queue depth CloudWatch alarm triggers ECS Fargate auto-scaling. New Messaging Service tasks spin up within 90 seconds. Individual campaign sends are also capped at 10,000/hour per corporate by Billing Service to prevent any single client from monopolizing capacity.</div>
+      <div class="ic-layer">Layer: Microservices · Affects: Messaging, Notification</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-high">HIGH</div>
+      <div class="ic-title">FCM / APNs Rate Limiting</div>
+      <div class="ic-body"><strong>What happens:</strong> During a large campaign, the Notification Service sends thousands of push notifications per minute. FCM or APNs returns 429 (rate limit) errors. Notifications fail silently.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> AWS SNS Mobile Push handles rate limiting and retry automatically. Failed deliveries are logged. For batched campaigns, Notification Service staggers sends over time using exponential backoff — 1,000 pushes/minute cap per service instance.</div>
+      <div class="ic-layer">Layer: External Services · Affects: Candidate notification experience</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-high">HIGH</div>
+      <div class="ic-title">Search Index Stale During Peak Load</div>
+      <div class="ic-body"><strong>What happens:</strong> During campus hiring season (August-September), thousands of jobs are published simultaneously. OpenSearch indexing falls behind — newly published jobs aren't searchable for minutes instead of seconds. Candidate experience degrades.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> OpenSearch cluster scales horizontally by adding data nodes. Index refresh interval is tunable — reduce from 1s to 5s during high ingest to improve throughput at the cost of freshness. SQS queue depth monitors indexing lag.</div>
+      <div class="ic-layer">Layer: Data · Affects: Search Service, Candidate job discovery</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-high">HIGH</div>
+      <div class="ic-title">WebSocket Connection Drop at Scale</div>
+      <div class="ic-body"><strong>What happens:</strong> 50,000 candidates simultaneously online during a peak period. WebSocket API Gateway has default limits. Connections drop and candidates fall back to polling.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> AWS WebSocket API Gateway soft limit is 500K concurrent connections — we're far from it. Client-side reconnection logic uses exponential backoff. If WebSocket delivery fails, Notification Service falls through to push notification automatically.</div>
+      <div class="ic-layer">Layer: Edge · Affects: Real-time messaging experience</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-med">MEDIUM</div>
+      <div class="ic-title">Resume Parse AI Failure</div>
+      <div class="ic-body"><strong>What happens:</strong> AWS Bedrock returns an error or times out during resume parsing. The candidate's profile is created but skills and education fields are empty. They won't appear in recruiter searches.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> Lambda wrapping the Bedrock call retries up to 3 times. On persistent failure, profile is saved with a "parse_pending" status flag. A daily job requeues all parse_pending profiles for retry. Candidate is shown "Resume processing..." with an email notification when complete.</div>
+      <div class="ic-layer">Layer: External Services · Affects: Profile visibility in search</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-med">MEDIUM</div>
+      <div class="ic-title">Billing Quota Drift</div>
+      <div class="ic-body"><strong>What happens:</strong> Redis quota counter and PostgreSQL billing ledger get out of sync (Redis Redis eviction, or a network partition during the dual-write). A corporate sends more messages than their quota allows.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> A nightly reconciliation job compares Redis counters against the PostgreSQL ledger. Any discrepancy >10 messages triggers a Slack alert for manual review. In practice, Redis eviction is prevented by setting <code>maxmemory-policy noeviction</code> for the quota keyspace.</div>
+      <div class="ic-layer">Layer: Data · Affects: Billing accuracy, corporate trust</div>
+    </div>
+
+    <div class="issue-card">
+      <div class="ic-sev sev-med">MEDIUM</div>
+      <div class="ic-title">DLQ Silent Accumulation</div>
+      <div class="ic-body"><strong>What happens:</strong> Events fail processing and accumulate in a Dead Letter Queue without anyone noticing. A campaign send appears successful to the recruiter but notifications were never delivered to 200 candidates.</div>
+      <div class="ic-body" style="margin-top:8px;"><strong>Mitigation:</strong> CloudWatch metric alarm on DLQ message count > 0 fires a PagerDuty alert to on-call engineer within 60 seconds. DLQ messages are retained for 14 days. On-call engineer can replay them after fixing the root cause. Dashboards show DLQ health prominently.</div>
+      <div class="ic-layer">Layer: Event Bus · Affects: All async operations</div>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Talent<span>Bridge</span></div>
+  <div class="footer-note">SYSTEM ARCHITECTURE DEEP DIVE · CONFIDENTIAL</div>
+</footer>
+
+<script>
+// ── TOGGLE JOURNEY STEPS ──
+function toggleStep(el) {
+  el.classList.toggle('open');
+  const arrow = el.querySelector('.arrow');
+  const toggle = el.querySelector('.jcard-toggle');
+  if (el.classList.contains('open')) {
+    if (toggle) toggle.innerHTML = '<span class="arrow" style="transform:rotate(90deg);display:inline-block">▶</span> Collapse detail';
+  } else {
+    if (toggle) toggle.innerHTML = '<span class="arrow">▶</span> Expand technical detail';
+  }
+}
+
+// ── TOGGLE LAYER CARDS ──
+function toggleLayer(el) {
+  el.classList.toggle('open');
+  const toggle = el.querySelector('.lc-toggle');
+  if (el.classList.contains('open')) {
+    if (toggle) toggle.innerHTML = '<span class="arrow" style="transform:rotate(90deg);display:inline-block">▶</span> Collapse';
+  } else {
+    if (toggle) toggle.innerHTML = '<span class="arrow">▶</span> Read full layer detail';
+  }
+}
+
+// ── SWITCH SERVICE TAB ──
+function showSvc(tab, panelId) {
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.svc-panel').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+// ── REVEAL ON SCROLL ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('shown');
+    }
+  });
+}, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── ACTIVE NAV LINK ──
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link');
+
+const navObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const link = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { threshold: 0.35 });
+
+sections.forEach(s => navObserver.observe(s));
+</script>
+</body>
+</html>

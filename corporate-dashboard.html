@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — Corporate Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #151820;
+  --surface2: #1c2030;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --accent: #6366f1;
+  --accent-light: rgba(99,102,241,0.15);
+  --accent-glow: rgba(99,102,241,0.3);
+  --green: #10b981;
+  --green-light: rgba(16,185,129,0.12);
+  --red: #ef4444;
+  --red-light: rgba(239,68,68,0.12);
+  --yellow: #f59e0b;
+  --yellow-light: rgba(245,158,11,0.12);
+  --blue: #3b82f6;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Plus Jakarta Sans', sans-serif; display:flex; min-height:100vh; overflow-x:hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width:240px; min-height:100vh; background:var(--surface);
+  border-right:1px solid var(--border); display:flex; flex-direction:column;
+  position:fixed; left:0; top:0; z-index:100;
+  transition:width 0.3s;
+}
+.sidebar-logo {
+  padding:24px 20px 20px;
+  display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid var(--border);
+}
+.logo-icon {
+  width:32px; height:32px; border-radius:8px;
+  background:linear-gradient(135deg, var(--accent), #8b5cf6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:800; color:#fff;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+.logo-text { font-weight:800; font-size:15px; letter-spacing:-0.3px; }
+.logo-text span { color: var(--accent); }
+
+.sidebar-section { padding:16px 12px 8px; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 12px; margin:2px 8px; border-radius:8px;
+  cursor:pointer; transition:all 0.15s; font-size:13px; font-weight:500;
+  color:var(--muted);
+}
+.nav-item:hover { background:rgba(255,255,255,0.05); color:var(--text); }
+.nav-item.active { background:var(--accent-light); color:var(--accent); }
+.nav-item .icon { font-size:15px; width:18px; }
+.nav-badge { margin-left:auto; background:var(--accent); color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:10px; }
+
+.sidebar-footer {
+  margin-top:auto; padding:16px; border-top:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; cursor:pointer;
+}
+.avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#8b5cf6); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; }
+.avatar-info { flex:1; }
+.avatar-name { font-size:12px; font-weight:600; }
+.avatar-role { font-size:11px; color:var(--muted); }
+
+/* MAIN */
+.main { margin-left:240px; flex:1; display:flex; flex-direction:column; min-height:100vh; }
+
+/* TOPBAR */
+.topbar {
+  height:60px; background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 24px; gap:16px;
+  position:sticky; top:0; z-index:50;
+}
+.page-title { font-weight:700; font-size:16px; }
+.topbar-right { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.search-bar {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; padding:7px 14px; display:flex; align-items:center; gap:8px;
+  font-size:13px; color:var(--muted); cursor:text; width:220px;
+}
+.btn {
+  padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600;
+  cursor:pointer; border:none; transition:all 0.15s; font-family:inherit;
+}
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:#5254cc; box-shadow:0 0 20px var(--accent-glow); }
+.btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--border2); color:var(--text); }
+.notif-btn {
+  width:36px; height:36px; border-radius:8px; background:var(--surface2);
+  border:1px solid var(--border); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; position:relative; font-size:16px;
+}
+.notif-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; background:var(--red); border-radius:50%; border:2px solid var(--surface); }
+
+/* CONTENT */
+.content { padding:24px; flex:1; }
+
+/* SCREEN MANAGEMENT */
+.screen { display:none; }
+.screen.active { display:block; }
+
+/* STAT CARDS */
+.stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.stat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:20px; position:relative; overflow:hidden;
+}
+.stat-card::before { content:''; position:absolute; top:0; right:0; width:60px; height:60px; border-radius:50%; filter:blur(20px); opacity:0.4; }
+.stat-card.purple::before { background:var(--accent); }
+.stat-card.green::before { background:var(--green); }
+.stat-card.blue::before { background:var(--blue); }
+.stat-card.yellow::before { background:var(--yellow); }
+.stat-label { font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:500; }
+.stat-value { font-size:28px; font-weight:800; letter-spacing:-1px; }
+.stat-change { font-size:11px; margin-top:6px; }
+.stat-change.up { color:var(--green); }
+.stat-change.down { color:var(--red); }
+
+/* GRID LAYOUT */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.card-title { font-size:14px; font-weight:700; }
+.card-action { font-size:12px; color:var(--accent); cursor:pointer; }
+
+/* TABLE */
+.table { width:100%; border-collapse:collapse; font-size:13px; }
+.table th { text-align:left; padding:10px 12px; color:var(--muted); font-size:11px; letter-spacing:0.5px; text-transform:uppercase; border-bottom:1px solid var(--border); font-weight:500; }
+.table td { padding:12px 12px; border-bottom:1px solid rgba(255,255,255,0.04); }
+.table tr:hover td { background:rgba(255,255,255,0.02); }
+.table tr:last-child td { border-bottom:none; }
+.avatar-sm { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#a78bfa); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; vertical-align:middle; margin-right:8px; }
+.badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-green { background:var(--green-light); color:var(--green); }
+.badge-yellow { background:var(--yellow-light); color:var(--yellow); }
+.badge-red { background:var(--red-light); color:var(--red); }
+.badge-purple { background:var(--accent-light); color:var(--accent); }
+.badge-muted { background:rgba(255,255,255,0.05); color:var(--muted); }
+
+/* MINI CHART */
+.mini-chart { display:flex; align-items:flex-end; gap:3px; height:40px; }
+.mini-bar { flex:1; border-radius:2px 2px 0 0; transition:height 0.3s; }
+
+/* CANDIDATE CARDS */
+.cand-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.cand-card {
+  background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:16px;
+  transition:all 0.15s; cursor:pointer;
+}
+.cand-card:hover { border-color:var(--accent); transform:translateY(-1px); }
+.cand-top { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.cand-avatar { width:40px; height:40px; border-radius:50%; font-size:15px; font-weight:700; color:#fff; display:flex; align-items:center; justify-content:center; }
+.cand-name { font-size:13px; font-weight:700; }
+.cand-school { font-size:11px; color:var(--muted); }
+.cand-skills { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+.skill-tag { font-size:10px; padding:2px 7px; border-radius:4px; background:var(--surface); border:1px solid var(--border); color:var(--muted); }
+.match-score { margin-left:auto; font-size:12px; font-weight:700; color:var(--green); }
+
+/* MESSAGE THREAD */
+.msg-thread { display:flex; flex-direction:column; gap:12px; max-height:340px; overflow-y:auto; }
+.msg-row { display:flex; gap:10px; align-items:flex-start; }
+.msg-row.sent { flex-direction:row-reverse; }
+.msg-bubble {
+  max-width:70%; padding:10px 14px; border-radius:12px; font-size:13px; line-height:1.5;
+}
+.msg-row.recv .msg-bubble { background:var(--surface2); border:1px solid var(--border); border-radius:12px 12px 12px 2px; }
+.msg-row.sent .msg-bubble { background:var(--accent); color:#fff; border-radius:12px 12px 2px 12px; }
+.msg-time { font-size:10px; color:var(--muted); margin-top:4px; }
+.msg-input-bar {
+  display:flex; gap:8px; margin-top:12px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:10px; padding:8px 12px; align-items:center;
+}
+.msg-input { flex:1; background:none; border:none; outline:none; color:var(--text); font-size:13px; font-family:inherit; }
+.send-btn { background:var(--accent); border:none; color:#fff; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; }
+
+/* INVOICE */
+.invoice-row { display:flex; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); gap:12px; }
+.invoice-num { font-size:12px; font-family:'JetBrains Mono',monospace; color:var(--accent); }
+.invoice-info { flex:1; }
+.invoice-info .name { font-size:13px; font-weight:600; }
+.invoice-info .date { font-size:11px; color:var(--muted); }
+.invoice-amount { font-size:14px; font-weight:700; }
+.invoice-dl { font-size:18px; cursor:pointer; color:var(--muted); }
+.invoice-dl:hover { color:var(--accent); }
+
+/* PROGRESS */
+.progress-bar { height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; margin-top:4px; }
+.progress-fill { height:100%; border-radius:3px; transition:width 0.5s; }
+
+/* JOB LIST */
+.job-row { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--border); }
+.job-icon { width:38px; height:38px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.job-info { flex:1; }
+.job-title { font-size:13px; font-weight:600; }
+.job-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+.job-stats { text-align:right; }
+.job-applicants { font-size:13px; font-weight:700; }
+.job-views { font-size:11px; color:var(--muted); }
+
+/* ANALYTICS */
+.chart-placeholder {
+  background:var(--surface2); border-radius:8px; height:180px;
+  display:flex; align-items:flex-end; padding:16px 16px 8px; gap:8px;
+}
+
+/* SETTINGS */
+.settings-section { margin-bottom:24px; }
+.settings-title { font-size:14px; font-weight:700; margin-bottom:16px; }
+.settings-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 0; border-bottom:1px solid var(--border);
+}
+.settings-label { font-size:13px; font-weight:500; }
+.settings-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+.toggle { width:40px; height:22px; border-radius:11px; background:var(--surface2); border:1px solid var(--border2); position:relative; cursor:pointer; transition:background 0.2s; }
+.toggle.on { background:var(--accent); border-color:var(--accent); }
+.toggle::after { content:''; position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; top:2px; left:2px; transition:transform 0.2s; }
+.toggle.on::after { transform:translateX(18px); }
+.input-field { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; color:var(--text); font-family:inherit; font-size:13px; outline:none; width:260px; }
+.input-field:focus { border-color:var(--accent); }
+
+/* NOTIF PANEL */
+.notif-panel {
+  position:fixed; right:0; top:60px; width:320px; background:var(--surface);
+  border-left:1px solid var(--border); height:calc(100vh - 60px); z-index:200;
+  transform:translateX(100%); transition:transform 0.25s; overflow-y:auto;
+}
+.notif-panel.open { transform:translateX(0); }
+.notif-header { padding:16px; border-bottom:1px solid var(--border); font-size:14px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+.notif-item { padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+.notif-item:hover { background:rgba(255,255,255,0.02); }
+.notif-item.unread { border-left:3px solid var(--accent); }
+.notif-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+.notif-body { font-size:12px; color:var(--muted); line-height:1.5; }
+.notif-time { font-size:11px; color:var(--muted); margin-top:4px; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:300; display:none; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--surface); border:1px solid var(--border2); border-radius:16px; width:540px; max-height:80vh; overflow-y:auto; }
+.modal-header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.modal-title { font-size:16px; font-weight:700; }
+.modal-close { font-size:20px; color:var(--muted); cursor:pointer; background:none; border:none; color:var(--text); }
+.modal-body { padding:24px; }
+.form-group { margin-bottom:16px; }
+.form-label { font-size:12px; color:var(--muted); margin-bottom:6px; display:block; font-weight:500; letter-spacing:0.3px; }
+.form-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; color:var(--text); font-family:inherit; font-size:13px; outline:none; }
+.form-input:focus { border-color:var(--accent); }
+.form-input textarea { resize:vertical; min-height:100px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.modal-footer { padding:16px 24px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+
+textarea.form-input { resize:vertical; min-height:100px; }
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.screen.active { animation:fadeIn 0.2s ease; }
+
+/* RESP */
+@media(max-width:1100px) { .cand-grid { grid-template-columns:1fr 1fr; } .stat-grid { grid-template-columns:repeat(2,1fr); } }
+@media(max-width:768px) { .sidebar { width:60px; } .main { margin-left:60px; } .logo-text, .nav-item span, .sidebar-section, .avatar-info { display:none; } }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">TB</div>
+    <div class="logo-text">Talent<span>Bridge</span></div>
+  </div>
+  <div class="sidebar-section">Main</div>
+  <div class="nav-item active" onclick="showScreen('dashboard')"><span class="icon">⬛</span><span>Dashboard</span></div>
+  <div class="nav-item" onclick="showScreen('jobs')"><span class="icon">💼</span><span>Job Posts</span></div>
+  <div class="nav-item" onclick="showScreen('candidates')"><span class="icon">👥</span><span>Candidates</span></div>
+  <div class="nav-item" onclick="showScreen('messaging')"><span class="icon">💬</span><span>Messaging</span><span class="nav-badge">5</span></div>
+  <div class="sidebar-section">Finance</div>
+  <div class="nav-item" onclick="showScreen('billing')"><span class="icon">🧾</span><span>Invoices</span></div>
+  <div class="sidebar-section">Insights</div>
+  <div class="nav-item" onclick="showScreen('analytics')"><span class="icon">📊</span><span>Analytics</span></div>
+  <div class="sidebar-section">Account</div>
+  <div class="nav-item" onclick="showScreen('settings')"><span class="icon">⚙️</span><span>Settings</span></div>
+  <div class="sidebar-footer">
+    <div class="avatar">TM</div>
+    <div class="avatar-info">
+      <div class="avatar-name">TechMahindra</div>
+      <div class="avatar-role">Growth Plan</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN AREA -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="search-bar">🔍 Search candidates, jobs...</div>
+      <button class="btn btn-primary" onclick="openModal()">+ Post Job</button>
+      <div class="notif-btn" onclick="toggleNotif()">🔔<div class="notif-dot"></div></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD SCREEN -->
+    <div class="screen active" id="screen-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card purple">
+          <div class="stat-label">Active Jobs</div>
+          <div class="stat-value" style="color:var(--accent)">12</div>
+          <div class="stat-change up">↑ 3 this week</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Messages Sent</div>
+          <div class="stat-value" style="color:var(--green)">3,841</div>
+          <div class="stat-change up">↑ 12.4% vs last month</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Response Rate</div>
+          <div class="stat-value" style="color:var(--blue)">34.2%</div>
+          <div class="stat-change up">↑ 5.1% improvement</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Quota Used</div>
+          <div class="stat-value" style="color:var(--yellow)">76%</div>
+          <div class="stat-change down">↓ 2,400 remaining</div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px;">
+        <!-- Recent Campaigns -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Campaigns</div>
+            <div class="card-action" onclick="showScreen('messaging')">View all →</div>
+          </div>
+          <table class="table">
+            <thead><tr><th>Campaign</th><th>Sent</th><th>Opens</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><b>Campus '25 — SDE</b></td><td>840</td><td>62%</td><td><span class="badge badge-green">Live</span></td></tr>
+              <tr><td>Data Analyst Batch</td><td>310</td><td>48%</td><td><span class="badge badge-green">Live</span></td></tr>
+              <tr><td>DevOps Interns '25</td><td>200</td><td>71%</td><td><span class="badge badge-muted">Done</span></td></tr>
+              <tr><td>MBA Finance Roles</td><td>180</td><td>55%</td><td><span class="badge badge-yellow">Draft</span></td></tr>
+              <tr><td>Product Mgr Hunt</td><td>120</td><td>44%</td><td><span class="badge badge-muted">Done</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Quota Card -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Message Quota</div><div class="card-action">Upgrade →</div></div>
+          <div style="font-size:36px;font-weight:800;letter-spacing:-2px;color:var(--yellow);margin-bottom:4px;">7,600<span style="font-size:16px;color:var(--muted)">/10,000</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:76%;background:var(--yellow)"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;">Resets in 8 days · Growth Plan</div>
+          <div style="margin-top:16px;">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">This month's activity</div>
+            <div class="mini-chart">
+              <div class="mini-bar" style="height:30%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:45%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:60%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:80%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:55%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:70%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:90%;background:var(--accent);"></div>
+              <div class="mini-bar" style="height:76%;background:rgba(99,102,241,0.3);border:1px dashed var(--accent)"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px;"><span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Now</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommended Candidates -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🤖 AI-Recommended Candidates <span style="font-size:11px;color:var(--muted);font-weight:400;"> — matched to your active SDE role</span></div>
+          <div class="card-action" onclick="showScreen('candidates')">Explore all →</div>
+        </div>
+        <div class="cand-grid">
+          <div class="cand-card" onclick="showScreen('candidates')">
+            <div class="cand-top">
+              <div class="cand-avatar" style="background:linear-gradient(135deg,#6366f1,#a78bfa)">AS</div>
+              <div>
+                <div class="cand-name">Arjun Sharma</div>
+                <div class="cand-school">IIT Delhi · CSE · 2025</div>
+              </div>
+              <div class="match-score">96%</div>
+            </div>
+            <div class="cand-skills">
+              <div class="skill-tag">React</div><div class="skill-tag">Node.js</div><div class="skill-tag">AWS</div><div class="skill-tag">Go</div>
+            </div>
+          </div>
+          <div class="cand-card" onclick="showScreen('candidates')">
+            <div class="cand-top">
+              <div class="cand-avatar" style="background:linear-gradient(135deg,#10b981,#059669)">PK</div>
+              <div>
+                <div class="cand-name">Priya Kapoor</div>
+                <div class="cand-school">BITS Pilani · CS · 2025</div>
+              </div>
+              <div class="match-score">91%</div>
+            </div>
+            <div class="cand-skills">
+              <div class="skill-tag">Python</div><div class="skill-tag">ML</div><div class="skill-tag">FastAPI</div><div class="skill-tag">Docker</div>
+            </div>
+          </div>
+          <div class="cand-card" onclick="showScreen('candidates')">
+            <div class="cand-top">
+              <div class="cand-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">RV</div>
+              <div>
+                <div class="cand-name">Rohan Verma</div>
+                <div class="cand-school">NIT Trichy · IT · 2025</div>
+              </div>
+              <div class="match-score">88%</div>
+            </div>
+            <div class="cand-skills">
+              <div class="skill-tag">Java</div><div class="skill-tag">Spring Boot</div><div class="skill-tag">Kafka</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOBS SCREEN -->
+    <div class="screen" id="screen-jobs">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <div style="font-size:20px;font-weight:800;">Job Posts</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px;">Manage all active and draft roles</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">+ Create Job</button>
+      </div>
+      <div class="card">
+        <div class="job-row">
+          <div class="job-icon" style="background:var(--accent-light)">⚙️</div>
+          <div class="job-info">
+            <div class="job-title">Software Development Engineer — Backend</div>
+            <div class="job-meta">Bangalore · ₹8–14 LPA · 2025 Batch · Remote OK</div>
+          </div>
+          <div class="job-stats"><div class="job-applicants">212</div><div class="job-views">responses</div></div>
+          <span class="badge badge-green">Active</span>
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;">Edit</button>
+        </div>
+        <div class="job-row">
+          <div class="job-icon" style="background:var(--green-light)">📊</div>
+          <div class="job-info">
+            <div class="job-title">Data Analyst — Business Intelligence</div>
+            <div class="job-meta">Hyderabad · ₹5–9 LPA · 2024–2025 Batch</div>
+          </div>
+          <div class="job-stats"><div class="job-applicants">98</div><div class="job-views">responses</div></div>
+          <span class="badge badge-green">Active</span>
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;">Edit</button>
+        </div>
+        <div class="job-row">
+          <div class="job-icon" style="background:rgba(59,130,246,0.12)">🛠️</div>
+          <div class="job-info">
+            <div class="job-title">DevOps Intern — Cloud Infrastructure</div>
+            <div class="job-meta">Mumbai · Stipend ₹25K/mo · 6 Months</div>
+          </div>
+          <div class="job-stats"><div class="job-applicants">143</div><div class="job-views">responses</div></div>
+          <span class="badge badge-muted">Closed</span>
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;">Reopen</button>
+        </div>
+        <div class="job-row">
+          <div class="job-icon" style="background:var(--yellow-light)">📦</div>
+          <div class="job-info">
+            <div class="job-title">Product Manager — Fintech</div>
+            <div class="job-meta">Pune · ₹12–18 LPA · MBA 2025 Batch</div>
+          </div>
+          <div class="job-stats"><div class="job-applicants">0</div><div class="job-views">not sent</div></div>
+          <span class="badge badge-yellow">Draft</span>
+          <button class="btn btn-primary" style="font-size:11px;padding:6px 12px;">Publish</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANDIDATES SCREEN -->
+    <div class="screen" id="screen-candidates">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <div style="font-size:20px;font-weight:800;">Candidate Pool</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px;">Browse and filter 3,00,000+ job seekers</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <select class="form-input" style="width:auto;padding:8px 12px;font-size:12px;">
+            <option>All Skills</option><option>React / Node.js</option><option>Python / ML</option><option>Java</option>
+          </select>
+          <select class="form-input" style="width:auto;padding:8px 12px;font-size:12px;">
+            <option>Batch: All</option><option>2025</option><option>2024</option>
+          </select>
+          <select class="form-input" style="width:auto;padding:8px 12px;font-size:12px;">
+            <option>All Locations</option><option>Bangalore</option><option>Mumbai</option><option>Remote OK</option>
+          </select>
+        </div>
+      </div>
+      <div class="cand-grid" id="candidateGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+    </div>
+
+    <!-- MESSAGING SCREEN -->
+    <div class="screen" id="screen-messaging">
+      <div style="font-size:20px;font-weight:800;margin-bottom:16px;">Messaging</div>
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:16px;height:calc(100vh - 180px);">
+        <!-- Thread list -->
+        <div class="card" style="padding:0;overflow-y:auto;">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);font-weight:600;letter-spacing:0.5px;">CONVERSATIONS</div>
+          <div id="convList"></div>
+        </div>
+        <!-- Active thread -->
+        <div class="card" style="display:flex;flex-direction:column;padding:0;">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+            <div class="cand-avatar" style="width:36px;height:36px;background:linear-gradient(135deg,#6366f1,#a78bfa)">AS</div>
+            <div>
+              <div style="font-size:13px;font-weight:700;">Arjun Sharma</div>
+              <div style="font-size:11px;color:var(--green);">● Online</div>
+            </div>
+            <div style="margin-left:auto;display:flex;gap:8px;">
+              <span class="badge badge-purple">SDE Role</span>
+              <span class="badge badge-green">Interested</span>
+            </div>
+          </div>
+          <div style="padding:16px;flex:1;overflow-y:auto;">
+            <div class="msg-thread">
+              <div class="msg-row recv">
+                <div class="cand-avatar" style="width:28px;height:28px;background:linear-gradient(135deg,#6366f1,#a78bfa);font-size:10px;">AS</div>
+                <div><div class="msg-bubble">Hi! Thanks for reaching out about the SDE role. I'm definitely interested in learning more.</div><div class="msg-time">10:32 AM</div></div>
+              </div>
+              <div class="msg-row sent">
+                <div><div class="msg-bubble">Great to hear, Arjun! We'd love to have a quick 30-min call to discuss the role and your experience. Are you available this week?</div><div class="msg-time" style="text-align:right">10:45 AM</div></div>
+              </div>
+              <div class="msg-row recv">
+                <div class="cand-avatar" style="width:28px;height:28px;background:linear-gradient(135deg,#6366f1,#a78bfa);font-size:10px;">AS</div>
+                <div><div class="msg-bubble">Thursday or Friday works well for me. What time zone are you in?</div><div class="msg-time">11:02 AM</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:12px 16px;border-top:1px solid var(--border);">
+            <div class="msg-input-bar">
+              <span style="font-size:16px;color:var(--muted);">📎</span>
+              <input class="msg-input" placeholder="Type a message..." id="msgInput" onkeydown="sendMsg(event)">
+              <button class="send-btn" onclick="sendMsg()">➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BILLING SCREEN -->
+    <div class="screen" id="screen-billing">
+      <div style="font-size:20px;font-weight:800;margin-bottom:8px;">Invoices & Billing</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px;">Manage your plan, payment history, and invoices</div>
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card" style="background:linear-gradient(135deg,var(--accent),#8b5cf6);border:none;">
+          <div style="font-size:11px;opacity:0.7;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Current Plan</div>
+          <div style="font-size:28px;font-weight:800;margin-bottom:4px;">Growth</div>
+          <div style="font-size:13px;opacity:0.8;">10,000 messages/month · 5 team members</div>
+          <div style="margin-top:16px;display:flex;gap:8px;">
+            <button class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;">Upgrade to Enterprise</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Next Invoice</div>
+          <div style="font-size:32px;font-weight:800;color:var(--accent);">₹12,499</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Due: Jan 1, 2025 · Auto-pay enabled</div>
+          <div style="margin-top:16px;font-size:12px;color:var(--muted);">Payment method: HDFC Visa ···· 4892</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px;">Invoice History</div>
+        <div id="invoiceList"></div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS SCREEN -->
+    <div class="screen" id="screen-analytics">
+      <div style="font-size:20px;font-weight:800;margin-bottom:20px;">Analytics</div>
+      <div class="stat-grid" style="margin-bottom:16px;">
+        <div class="stat-card purple"><div class="stat-label">Total Candidates Contacted</div><div class="stat-value" style="color:var(--accent)">14,284</div><div class="stat-change up">↑ 28% vs last quarter</div></div>
+        <div class="stat-card green"><div class="stat-label">Avg. Response Rate</div><div class="stat-value" style="color:var(--green)">34.2%</div><div class="stat-change up">↑ 5.1% improvement</div></div>
+        <div class="stat-card blue"><div class="stat-label">Interviews Scheduled</div><div class="stat-value" style="color:var(--blue)">186</div><div class="stat-change up">↑ 31 this month</div></div>
+        <div class="stat-card yellow"><div class="stat-label">Offers Extended</div><div class="stat-value" style="color:var(--yellow)">42</div><div class="stat-change up">↑ 8 this month</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Response Rate by Campaign</div>
+          <div class="chart-placeholder" style="gap:12px;">
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;justify-content:flex-end;">
+              <div style="width:100%;height:62%;background:var(--accent);border-radius:4px 4px 0 0;"></div>
+              <div style="font-size:9px;color:var(--muted);">SDE</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;justify-content:flex-end;">
+              <div style="width:100%;height:48%;background:var(--accent);border-radius:4px 4px 0 0;opacity:0.8;"></div>
+              <div style="font-size:9px;color:var(--muted);">Data</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;justify-content:flex-end;">
+              <div style="width:100%;height:71%;background:var(--accent);border-radius:4px 4px 0 0;opacity:0.9;"></div>
+              <div style="font-size:9px;color:var(--muted);">DevOps</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;justify-content:flex-end;">
+              <div style="width:100%;height:44%;background:var(--accent);border-radius:4px 4px 0 0;opacity:0.7;"></div>
+              <div style="font-size:9px;color:var(--muted);">MBA</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;justify-content:flex-end;">
+              <div style="width:100%;height:55%;background:var(--accent);border-radius:4px 4px 0 0;opacity:0.75;"></div>
+              <div style="font-size:9px;color:var(--muted);">Product</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Hire Funnel</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Messaged</span><span style="font-weight:700;">14,284</span></div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--accent)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Opened</span><span style="font-weight:700;">8,840 (62%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:62%;background:var(--blue)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Responded</span><span style="font-weight:700;">4,885 (34%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:34%;background:var(--green)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Interviewed</span><span style="font-weight:700;">186 (1.3%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:8%;background:var(--yellow)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Hired</span><span style="font-weight:700;">42 (0.3%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:3%;background:var(--green)"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div class="screen" id="screen-settings">
+      <div style="font-size:20px;font-weight:800;margin-bottom:20px;">Account Settings</div>
+      <div class="grid-2">
+        <div>
+          <div class="card settings-section">
+            <div class="settings-title">Company Profile</div>
+            <div class="settings-row">
+              <div><div class="settings-label">Company Name</div></div>
+              <input class="input-field" value="Tech Mahindra Ltd.">
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">Industry</div></div>
+              <input class="input-field" value="IT Services / Consulting">
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">Company Size</div></div>
+              <input class="input-field" value="50,001+ employees">
+            </div>
+            <div style="margin-top:16px;"><button class="btn btn-primary">Save Changes</button></div>
+          </div>
+          <div class="card settings-section">
+            <div class="settings-title">Messaging Preferences</div>
+            <div class="settings-row">
+              <div><div class="settings-label">Daily Send Limit</div><div class="settings-sub">Max messages sent per day per recruiter</div></div>
+              <input class="input-field" value="500" style="width:100px;text-align:center;">
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">Candidate Cooldown</div><div class="settings-sub">Minimum days between messages to same candidate</div></div>
+              <input class="input-field" value="30" style="width:100px;text-align:center;">
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card settings-section">
+            <div class="settings-title">Team Members</div>
+            <table class="table">
+              <thead><tr><th>Member</th><th>Role</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><span class="avatar-sm">RS</span>Rahul Sharma</td><td><span class="badge badge-purple">Admin</span></td><td><span class="badge badge-green">Active</span></td></tr>
+                <tr><td><span class="avatar-sm">MK</span>Meera K.</td><td><span class="badge badge-muted">Recruiter</span></td><td><span class="badge badge-green">Active</span></td></tr>
+                <tr><td><span class="avatar-sm">AJ</span>Ajay J.</td><td><span class="badge badge-muted">Recruiter</span></td><td><span class="badge badge-green">Active</span></td></tr>
+                <tr><td><span class="avatar-sm">PL</span>Priti L.</td><td><span class="badge badge-muted">Viewer</span></td><td><span class="badge badge-yellow">Pending</span></td></tr>
+              </tbody>
+            </table>
+            <button class="btn btn-ghost" style="margin-top:12px;font-size:12px;">+ Invite Member</button>
+          </div>
+          <div class="card settings-section">
+            <div class="settings-title">Notifications</div>
+            <div class="settings-row">
+              <div><div class="settings-label">New candidate response</div></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">Campaign completed</div></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">Quota warning (80%)</div></div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-label">Weekly analytics digest</div></div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-header">Notifications <span style="font-size:12px;color:var(--accent);cursor:pointer;">Mark all read</span></div>
+  <div class="notif-item unread">
+    <div class="notif-title">🎉 5 new responses to SDE campaign</div>
+    <div class="notif-body">Arjun Sharma, Priya Kapoor and 3 others replied to your SDE Backend role message.</div>
+    <div class="notif-time">2 mins ago</div>
+  </div>
+  <div class="notif-item unread">
+    <div class="notif-title">🤖 24 new AI-matched candidates</div>
+    <div class="notif-body">New graduates matching your SDE role criteria have joined TalentBridge.</div>
+    <div class="notif-time">1 hour ago</div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-title">⚠️ Quota at 76%</div>
+    <div class="notif-body">You've used 7,600 of 10,000 messages this month. Consider upgrading.</div>
+    <div class="notif-time">3 hours ago</div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-title">✅ Campaign "Campus '25 SDE" sent</div>
+    <div class="notif-body">840 messages delivered successfully. Open rate: 62%</div>
+    <div class="notif-time">Yesterday</div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-title">🧾 Invoice #INV-2024-11 paid</div>
+    <div class="notif-body">₹12,499 charged to HDFC Visa ···· 4892.</div>
+    <div class="notif-time">Dec 1, 2024</div>
+  </div>
+</div>
+
+<!-- POST JOB MODAL -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Job Post</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Job Title</label>
+        <input class="form-input" type="text" placeholder="e.g. Software Development Engineer — Backend">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input class="form-input" type="text" placeholder="e.g. Bangalore, Remote OK">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CTC Range (LPA)</label>
+          <input class="form-input" type="text" placeholder="e.g. 8 – 14">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Target Batch Year</label>
+          <input class="form-input" type="text" placeholder="e.g. 2025">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Application Deadline</label>
+          <input class="form-input" type="date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Required Skills (comma-separated)</label>
+        <input class="form-input" type="text" placeholder="React, Node.js, AWS, PostgreSQL...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Job Description</label>
+        <textarea class="form-input" rows="4" placeholder="Describe the role, responsibilities, and what you're looking for..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Save Draft</button>
+      <button class="btn btn-primary" onclick="closeModal()">Publish Job</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Screen navigation
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  items.forEach(n => { if (n.textContent.trim().toLowerCase().includes(id.toLowerCase().replace(/-/g,' ')) || (id==='dashboard' && n.textContent.includes('Dashboard'))) n.classList.add('active'); });
+  const titles = { dashboard:'Dashboard', jobs:'Job Posts', candidates:'Candidate Pool', messaging:'Messaging', billing:'Invoices & Billing', analytics:'Analytics', settings:'Settings' };
+  document.getElementById('pageTitle').textContent = titles[id] || id;
+}
+
+function toggleNotif() { document.getElementById('notifPanel').classList.toggle('open'); }
+function openModal() { document.getElementById('jobModal').classList.add('open'); }
+function closeModal() { document.getElementById('jobModal').classList.remove('open'); }
+
+// Generate candidate cards
+const candData = [
+  {initials:'AS', name:'Arjun Sharma', school:'IIT Delhi · CSE · 2025', skills:['React','Node.js','AWS','Go'], match:96, color:'#6366f1,#a78bfa'},
+  {initials:'PK', name:'Priya Kapoor', school:'BITS Pilani · CS · 2025', skills:['Python','ML','FastAPI','Docker'], match:91, color:'#10b981,#059669'},
+  {initials:'RV', name:'Rohan Verma', school:'NIT Trichy · IT · 2025', skills:['Java','Spring Boot','Kafka'], match:88, color:'#f59e0b,#d97706'},
+  {initials:'SA', name:'Sneha Agarwal', school:'DTU Delhi · CSE · 2025', skills:['Flutter','Dart','Firebase','iOS'], match:85, color:'#3b82f6,#2563eb'},
+  {initials:'KM', name:'Karan Mehta', school:'VIT Vellore · CS · 2025', skills:['DevOps','K8s','Terraform','AWS'], match:83, color:'#ef4444,#dc2626'},
+  {initials:'DP', name:'Divya Patel', school:'IIT Bombay · EE · 2025', skills:['ML','PyTorch','NLP','Python'], match:80, color:'#8b5cf6,#7c3aed'},
+  {initials:'AM', name:'Aman Mishra', school:'Jadavpur Univ · CS · 2025', skills:['React Native','JS','Node.js'], match:78, color:'#14b8a6,#0d9488'},
+  {initials:'NR', name:'Nisha Rao', school:'IIIT Hyderabad · CS · 2025', skills:['Golang','gRPC','PostgreSQL'], match:76, color:'#f97316,#ea580c'},
+  {initials:'VK', name:'Vikram Kumar', school:'NIT Warangal · IT · 2025', skills:['Android','Kotlin','MVVM','Firebase'], match:74, color:'#ec4899,#db2777'},
+];
+
+const grid = document.getElementById('candidateGrid');
+candData.forEach(c => {
+  grid.innerHTML += `<div class="cand-card"><div class="cand-top"><div class="cand-avatar" style="background:linear-gradient(135deg,${c.color})">${c.initials}</div><div><div class="cand-name">${c.name}</div><div class="cand-school">${c.school}</div></div><div class="match-score">${c.match}%</div></div><div class="cand-skills">${c.skills.map(s=>`<div class="skill-tag">${s}</div>`).join('')}</div><div style="display:flex;gap:6px;margin-top:10px;"><button class="btn btn-primary" style="font-size:11px;padding:5px 10px;flex:1;">Message</button><button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;">View</button></div></div>`;
+});
+
+// Conversations
+const convs = [
+  {name:'Arjun Sharma', msg:'Thursday or Friday works...', time:'11:02', unread:true, active:true},
+  {name:'Priya Kapoor', msg:'Yes, I am available for a call!', time:'10:15', unread:true, active:false},
+  {name:'Rohan Verma', msg:'Could you share the JD?', time:'Yesterday', unread:false, active:false},
+  {name:'Sneha Agarwal', msg:'That sounds great!', time:'Dec 12', unread:false, active:false},
+  {name:'Karan Mehta', msg:'Looking forward to it.', time:'Dec 11', unread:false, active:false},
+];
+const convList = document.getElementById('convList');
+convs.forEach(c => {
+  convList.innerHTML += `<div style="padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);cursor:pointer;background:${c.active?'var(--accent-light)':'transparent'}"><div class="cand-avatar" style="width:36px;height:36px;font-size:13px;background:linear-gradient(135deg,#6366f1,#a78bfa);flex-shrink:0">${c.name.split(' ').map(x=>x[0]).join('')}</div><div style="flex:1;overflow:hidden"><div style="font-size:13px;font-weight:${c.unread?700:500}">${c.name}</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.msg}</div></div><div style="font-size:10px;color:var(--muted)">${c.time}</div>${c.unread?`<div style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></div>`:''}</div>`;
+});
+
+// Invoices
+const invoices = [
+  {num:'INV-2024-11', name:'Growth Plan — November 2024', date:'Dec 1, 2024', amount:'₹12,499', status:'Paid'},
+  {num:'INV-2024-10', name:'Growth Plan — October 2024', date:'Nov 1, 2024', amount:'₹12,499', status:'Paid'},
+  {num:'INV-2024-09', name:'Growth Plan + Add-on', date:'Oct 1, 2024', amount:'₹16,249', status:'Paid'},
+  {num:'INV-2024-08', name:'Growth Plan — August 2024', date:'Sep 1, 2024', amount:'₹12,499', status:'Paid'},
+];
+const il = document.getElementById('invoiceList');
+invoices.forEach(i => {
+  il.innerHTML += `<div class="invoice-row"><div class="invoice-num">${i.num}</div><div class="invoice-info"><div class="name">${i.name}</div><div class="date">${i.date}</div></div><div class="invoice-amount">${i.amount}</div><span class="badge badge-green">${i.status}</span><div class="invoice-dl" title="Download PDF">⬇</div></div>`;
+});
+
+// Messaging
+function sendMsg(event) {
+  if (event && event.key !== 'Enter') return;
+  const input = document.getElementById('msgInput');
+  const val = input.value.trim();
+  if (!val) return;
+  const thread = document.querySelector('.msg-thread');
+  const d = new Date();
+  const time = d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+  thread.innerHTML += `<div class="msg-row sent"><div><div class="msg-bubble">${val}</div><div class="msg-time" style="text-align:right">${time}</div></div></div>`;
+  input.value = '';
+  thread.scrollTop = thread.scrollHeight;
+}
+
+// Close notif panel on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('.notif-panel') && !e.target.closest('.notif-btn')) {
+    document.getElementById('notifPanel').classList.remove('open');
+  }
+  if (e.target === document.getElementById('jobModal')) closeModal();
+});
+</script>
+</body>
+</html>

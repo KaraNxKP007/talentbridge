@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050810;
+    --surface: #0d1117;
+    --border: rgba(255,255,255,0.08);
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --text: #e8eaf6;
+    --muted: #8892a4;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background grid ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Top nav ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    height: 64px;
+    background: rgba(5,8,16,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .nav-links {
+    display: flex; gap: 0.25rem;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+
+  .nav-links a {
+    display: block;
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: var(--text);
+    background: rgba(108,99,255,0.15);
+  }
+  .nav-links a.active { color: #a9a3ff; }
+
+  /* ── Main frame ── */
+  #frame-container {
+    position: relative; z-index: 1;
+    width: 100%; height: calc(100vh - 64px);
+    display: none;
+  }
+  #frame-container.visible { display: block; }
+
+  iframe {
+    width: 100%; height: 100%;
+    border: none;
+    background: var(--bg);
+  }
+
+  /* ── Hero (shown when no iframe active) ── */
+  #hero {
+    position: relative; z-index: 1;
+    min-height: calc(100vh - 64px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 4rem 2rem;
+    text-align: center;
+  }
+
+  #hero h1 {
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+  #hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  #hero p {
+    color: var(--muted); font-size: 1.05rem; max-width: 520px;
+    line-height: 1.7; margin-bottom: 3rem;
+  }
+
+  /* ── Cards grid ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
+    width: 100%; max-width: 1000px;
+    margin: 0 auto;
+    text-align: left;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(108,99,255,0.08), transparent);
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .card:hover { border-color: rgba(108,99,255,0.4); transform: translateY(-3px); }
+  .card:hover::before { opacity: 1; }
+
+  .card-icon {
+    font-size: 1.8rem; margin-bottom: 0.75rem;
+  }
+  .card-title {
+    font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem;
+    color: var(--text);
+  }
+  .card-desc {
+    font-size: 0.82rem; color: var(--muted); line-height: 1.6;
+    font-family: 'DM Mono', monospace;
+  }
+  .card-tag {
+    display: inline-block;
+    margin-top: 0.85rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.7rem; font-weight: 600;
+    background: rgba(108,99,255,0.15); color: #a9a3ff;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Back button inside frame view ── */
+  #back-btn {
+    display: none;
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    z-index: 200;
+    background: var(--accent);
+    color: #fff;
+    border: none; border-radius: 50px;
+    padding: 0.6rem 1.2rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+    transition: all 0.2s;
+  }
+  #back-btn:hover { transform: scale(1.05); }
+  #back-btn.visible { display: block; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">TalentBridge</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#" onclick="showHome(event)">🏠 Home</a></li>
+    <li><a href="#" onclick="loadPage(event,'architecture-deep-dive.html','Architecture Deep Dive')">Architecture Deep Dive</a></li>
+    <li><a href="#" onclick="loadPage(event,'ai-agents.html','AI & Agents')">AI & Agents</a></li>
+    <li><a href="#" onclick="loadPage(event,'architecture-v4.html','Architecture v4')">Architecture v4</a></li>
+    <li><a href="#" onclick="loadPage(event,'interview-presentation.html','Interview Presentation')">Interview Deck</a></li>
+    <li><a href="#" onclick="loadPage(event,'candidate-app.html','Candidate App')">Candidate App</a></li>
+    <li><a href="#" onclick="loadPage(event,'corporate-dashboard.html','Corporate Dashboard')">Corp Dashboard</a></li>
+    <li><a href="#" onclick="loadPage(event,'system-design.html','System Design')">System Design</a></li>
+  </ul>
+</nav>
+
+<!-- Hero / Card Grid -->
+<section id="hero">
+  <h1>TalentBridge<br><span>Design Portfolio</span></h1>
+  <p>All documents and interactive prototypes in one place. Click any card — or use the top nav — to explore.</p>
+
+  <div class="cards">
+    <div class="card" onclick="loadPage(null,'architecture-deep-dive.html','Architecture Deep Dive')">
+      <div class="card-icon">🏗️</div>
+      <div class="card-title">Architecture Deep Dive</div>
+      <div class="card-desc">Detailed walkthrough of platform architecture, components, and data flows.</div>
+      <span class="card-tag">TECH</span>
+    </div>
+    <div class="card" onclick="loadPage(null,'ai-agents.html','AI & Agents')">
+      <div class="card-icon">🤖</div>
+      <div class="card-title">AI & Agentic Architecture</div>
+      <div class="card-desc">How AI agents power matching, screening, and scheduling pipelines.</div>
+      <span class="card-tag">AI</span>
+    </div>
+    <div class="card" onclick="loadPage(null,'architecture-v4.html','Architecture v4')">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">System Architecture v4</div>
+      <div class="card-desc">Latest architecture iteration with microservices and event-driven design.</div>
+      <span class="card-tag">INFRA</span>
+    </div>
+    <div class="card" onclick="loadPage(null,'interview-presentation.html','Interview Presentation')">
+      <div class="card-icon">🎤</div>
+      <div class="card-title">Interview Presentation</div>
+      <div class="card-desc">Full slide deck used for the engineering leadership interview.</div>
+      <span class="card-tag">DECK</span>
+    </div>
+    <div class="card" onclick="loadPage(null,'candidate-app.html','Candidate App')">
+      <div class="card-icon">👤</div>
+      <div class="card-title">Candidate / Job Seeker App</div>
+      <div class="card-desc">Job seeker-facing UI prototype — profile, search, and apply flows.</div>
+      <span class="card-tag">UI</span>
+    </div>
+    <div class="card" onclick="loadPage(null,'corporate-dashboard.html','Corporate Dashboard')">
+      <div class="card-icon">📊</div>
+      <div class="card-title">Corporate Dashboard</div>
+      <div class="card-desc">Employer-side dashboard for tracking pipelines, analytics, and hires.</div>
+      <span class="card-tag">UI</span>
+    </div>
+    <div class="card" onclick="loadPage(null,'system-design.html','System Design')">
+      <div class="card-icon">📐</div>
+      <div class="card-title">System Design Document</div>
+      <div class="card-desc">Comprehensive system design covering scalability, storage, and APIs.</div>
+      <span class="card-tag">DOCS</span>
+    </div>
+  </div>
+</section>
+
+<!-- iframe view -->
+<div id="frame-container">
+  <iframe id="mainFrame" src="" title="Content"></iframe>
+</div>
+
+<button id="back-btn" onclick="showHome(null)">← Back to Hub</button>
+
+<script>
+  const hero = document.getElementById('hero');
+  const frameContainer = document.getElementById('frame-container');
+  const mainFrame = document.getElementById('mainFrame');
+  const backBtn = document.getElementById('back-btn');
+  const navLinks = document.querySelectorAll('.nav-links a');
+
+  function loadPage(e, file, title) {
+    if (e) e.preventDefault();
+    mainFrame.src = file;
+    hero.style.display = 'none';
+    frameContainer.classList.add('visible');
+    backBtn.classList.add('visible');
+    // highlight nav
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('onclick') && a.getAttribute('onclick').includes(file));
+    });
+    document.title = `TalentBridge — ${title}`;
+  }
+
+  function showHome(e) {
+    if (e) e.preventDefault();
+    mainFrame.src = '';
+    hero.style.display = '';
+    frameContainer.classList.remove('visible');
+    backBtn.classList.remove('visible');
+    navLinks.forEach(a => a.classList.remove('active'));
+    document.title = 'TalentBridge — Hub';
+  }
+</script>
+</body>
+</html>

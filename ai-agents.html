@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentBridge — AI & Agentic Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020408;
+  --surface: #080c14;
+  --s2: #0d1520;
+  --s3: #121c2a;
+  --s4: #172233;
+  --border: rgba(255,255,255,0.055);
+  --border2: rgba(255,255,255,0.1);
+  --text: #c8d8f0;
+  --muted: #4a5a75;
+  --dim: #232f45;
+
+  /* AI accent palette */
+  --ai:    #7c3aed;   /* violet — AI core */
+  --agent: #0ea5e9;   /* sky    — agents */
+  --data:  #10b981;   /* emerald— data/inference */
+  --warn:  #f59e0b;   /* amber  — caution/human-in-loop */
+  --pink:  #ec4899;   /* pink   — orchestration */
+  --red:   #ef4444;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:15px;scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow-x:hidden;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--s4);border-radius:2px;}
+
+/* NOISE TEXTURE OVERLAY */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity:0.4;
+}
+
+/* GLOW BACKGROUNDS */
+.bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 20%, rgba(124,58,237,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 70%, rgba(14,165,233,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(16,185,129,0.03) 0%, transparent 60%);
+}
+
+/* NAV */
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  height:58px;background:rgba(2,4,8,0.88);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;padding:0 28px;
+}
+.nav-logo{font-size:15px;font-weight:800;letter-spacing:-0.5px;margin-right:32px;}
+.nav-logo em{color:var(--ai);font-style:normal;}
+.nav-items{display:flex;gap:2px;}
+.nav-item{
+  font-size:12px;font-weight:500;padding:5px 13px;border-radius:5px;
+  cursor:pointer;color:var(--muted);transition:all .2s;font-family:'JetBrains Mono',monospace;
+  letter-spacing:0.3px;border:none;background:none;
+}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.04);}
+.nav-item.active{color:var(--ai);background:rgba(124,58,237,0.1);}
+.nav-badge{
+  margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--ai);padding:3px 10px;background:rgba(124,58,237,0.1);
+  border:1px solid rgba(124,58,237,0.25);border-radius:20px;
+}
+
+/* HERO */
+#hero{
+  min-height:100vh;display:flex;align-items:center;padding:100px 28px 80px;
+  position:relative;overflow:hidden;
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 40%, black 30%, transparent 80%);
+}
+.hero-inner{max-width:1100px;margin:0 auto;position:relative;z-index:1;}
+.hero-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--ai);
+  padding:5px 14px;background:rgba(124,58,237,0.08);
+  border:1px solid rgba(124,58,237,0.22);border-radius:20px;margin-bottom:28px;
+}
+.hero-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ai);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.8);}}
+h1{
+  font-size:clamp(38px,5.5vw,78px);font-weight:800;
+  letter-spacing:-2.5px;line-height:0.95;margin-bottom:24px;
+}
+h1 .line-ai{
+  background:linear-gradient(135deg,var(--ai) 0%,var(--agent) 50%,var(--data) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{
+  font-size:16px;color:var(--muted);max-width:580px;line-height:1.65;
+  margin-bottom:44px;font-weight:400;
+}
+.hero-cards{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:52px;}
+.hc{
+  padding:14px 18px;border-radius:10px;display:flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;border:1px solid;
+}
+.hc:hover{transform:translateY(-2px);}
+.hc-ai{background:rgba(124,58,237,0.08);border-color:rgba(124,58,237,0.28);color:var(--ai);}
+.hc-ag{background:rgba(14,165,233,0.08);border-color:rgba(14,165,233,0.28);color:var(--agent);}
+.hc-da{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.28);color:var(--data);}
+.hero-stats{display:flex;gap:36px;flex-wrap:wrap;}
+.hst{}.hst-val{font-size:32px;font-weight:800;letter-spacing:-1.5px;}
+.hst-lbl{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+
+/* SECTION */
+.section{padding:100px 28px;position:relative;z-index:1;}
+.section-inner{max-width:1100px;margin:0 auto;}
+.section-ey{
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2.5px;
+  text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:10px;
+}
+.section-ey::before{content:'';width:28px;height:1px;display:inline-block;}
+.section-h{font-size:clamp(26px,3vw,42px);font-weight:800;letter-spacing:-1.5px;margin-bottom:12px;line-height:1.05;}
+.section-sub{font-size:14px;color:var(--muted);max-width:620px;line-height:1.65;margin-bottom:50px;}
+
+/* AI AGENT CARDS */
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+.agent-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;transition:all .25s;position:relative;
+}
+.agent-card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 20px 60px rgba(0,0,0,0.4);}
+.ac-accent{height:3px;width:100%;}
+.ac-head{padding:18px 20px 14px;display:flex;align-items:flex-start;gap:12px;}
+.ac-icon{
+  width:42px;height:42px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+}
+.ac-name{font-size:15px;font-weight:800;margin-bottom:3px;letter-spacing:-0.3px;}
+.ac-tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;}
+.ac-body{padding:0 20px 18px;}
+.ac-desc{font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:14px;}
+.ac-pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;}
+.ac-pill{font-family:'JetBrains Mono',monospace;font-size:9.5px;padding:2px 8px;border-radius:3px;border:1px solid;}
+.ac-steps{display:flex;flex-direction:column;gap:6px;}
+.ac-step{
+  display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.55;
+  padding:8px 10px;background:var(--s2);border-radius:6px;
+}
+.ac-step-n{
+  font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:600;
+  min-width:20px;height:20px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+}
+.ac-impact{
+  margin-top:12px;padding:9px 12px;border-radius:6px;font-size:12px;line-height:1.5;
+  display:flex;gap:8px;align-items:flex-start;
+}
+.ac-impact-label{font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:600;display:block;margin-bottom:2px;}
+
+/* FLOW DIAGRAM — agent orchestration */
+.flow-box{
+  background:var(--s2);border:1px solid var(--border);border-radius:14px;
+  padding:28px;margin-bottom:36px;overflow-x:auto;
+}
+.flow-title{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:20px;}
+.flow-row{display:flex;align-items:center;gap:0;flex-wrap:nowrap;min-width:max-content;}
+.fn{
+  background:var(--s3);border:1px solid var(--border2);border-radius:8px;
+  padding:10px 12px;text-align:center;min-width:110px;
+}
+.fn-icon{font-size:18px;margin-bottom:3px;}
+.fn-name{font-size:10.5px;font-weight:700;line-height:1.3;}
+.fn-sub{font-size:8.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+.fa{padding:0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:50px;}
+.fa-line{flex:1;height:1px;width:34px;background:linear-gradient(90deg,var(--border2),rgba(255,255,255,0.2));}
+.fa-label{font-size:8px;color:var(--muted);font-family:'JetBrains Mono',monospace;white-space:nowrap;}
+.fa svg{width:22px;height:12px;}
+
+/* COMPARISON TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:13px;}
+.comp-table th{padding:10px 16px;text-align:left;font-size:9.5px;font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border2);font-weight:500;}
+.comp-table td{padding:13px 16px;border-bottom:1px solid rgba(255,255,255,0.03);vertical-align:top;line-height:1.55;}
+.comp-table tr:last-child td{border-bottom:none;}
+.comp-table tr:hover td{background:rgba(255,255,255,0.015);}
+.ct-service{font-weight:700;font-size:12.5px;}
+.ct-current{font-size:12px;color:var(--muted);}
+.ct-ai{font-size:12px;}
+.ct-gain{font-family:'JetBrains Mono',monospace;font-size:10px;}
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:9.5px;font-family:'JetBrains Mono',monospace;font-weight:600;}
+.badge-high{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);color:#10b981;}
+.badge-med{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);color:#f59e0b;}
+.badge-ai{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:var(--ai);}
+
+/* ARCHITECTURE OVERLAY SECTION */
+.arch-overlay{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px;
+  position:relative;overflow:hidden;
+}
+.arch-overlay::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 60% at 50% 0%, rgba(124,58,237,0.06) 0%,transparent 60%);
+  pointer-events:none;
+}
+.ai-layer{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;margin-bottom:10px;
+  position:relative;cursor:pointer;transition:all .15s;
+}
+.ai-layer:hover{background:rgba(255,255,255,0.025);}
+.al-icon{font-size:22px;width:40px;flex-shrink:0;}
+.al-name{font-size:13.5px;font-weight:700;margin-bottom:2px;}
+.al-sub{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.al-agents{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto;}
+.al-agent{
+  font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 8px;border-radius:3px;
+  border:1px solid;white-space:nowrap;
+}
+
+/* PRIORITY MATRIX */
+.matrix{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.mat-cell{
+  padding:18px 20px;border-radius:12px;border:1px solid;
+}
+.mat-q{font-size:11.5px;font-weight:700;margin-bottom:6px;font-family:'JetBrains Mono',monospace;letter-spacing:0.5px;}
+.mat-items{display:flex;flex-direction:column;gap:5px;}
+.mat-item{font-size:12px;color:var(--muted);display:flex;gap:6px;line-height:1.5;}
+.mat-item::before{flex-shrink:0;margin-top:2px;}
+
+/* INFO BOXES */
+.info-box{padding:16px 18px;border-radius:10px;font-size:12.5px;line-height:1.65;display:flex;gap:12px;margin-bottom:14px;}
+.info-box .ii{font-size:18px;flex-shrink:0;margin-top:1px;}
+.info-ai{background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.18);}
+.info-warn{background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.18);}
+.info-green{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.18);}
+
+/* TIMELINE */
+.ai-timeline{position:relative;padding-left:36px;}
+.ai-timeline::before{content:'';position:absolute;left:12px;top:10px;bottom:10px;width:2px;
+  background:linear-gradient(to bottom,var(--ai),var(--agent),var(--data),transparent);}
+.tl-i{margin-bottom:28px;position:relative;}
+.tl-dot{position:absolute;left:-30px;top:5px;width:16px;height:16px;border-radius:50%;
+  border:2px solid;background:var(--bg);display:flex;align-items:center;justify-content:center;}
+.tl-di{width:6px;height:6px;border-radius:50%;}
+.tl-phase{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;}
+.tl-title{font-size:16px;font-weight:800;letter-spacing:-0.4px;margin-bottom:6px;}
+.tl-body{font-size:12.5px;color:var(--muted);line-height:1.65;}
+.tl-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.tl-tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;padding:2px 8px;border-radius:3px;}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:56px 0;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .agent-grid{grid-template-columns:1fr;}
+  .matrix{grid-template-columns:1fr;}
+  h1{letter-spacing:-1.5px;}
+  .section{padding:60px 20px;}
+  #nav{padding:0 16px;}
+}
+
+/* STAGGER ANIMATION */
+.fade-in{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease;}
+.fade-in.visible{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">Talent<em>Bridge</em> // AI × Agents</div>
+  <div class="nav-items">
+    <button class="nav-item active" onclick="scrollTo('hero')">Overview</button>
+    <button class="nav-item" onclick="scrollTo('agents')">AI Agents</button>
+    <button class="nav-item" onclick="scrollTo('services')">Per-Service AI</button>
+    <button class="nav-item" onclick="scrollTo('orchestration')">Orchestration</button>
+    <button class="nav-item" onclick="scrollTo('roadmap')">Roadmap</button>
+  </div>
+  <div class="nav-badge">Agentic Architecture Blueprint</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="hero-pill">✦ AI-Driven Architecture · 2025–2026</div>
+    <h1>Where AI & Agents<br>Make <span class="line-ai">TalentBridge</span><br>10× Faster</h1>
+    <p class="hero-sub">A complete blueprint for embedding AI intelligence and autonomous agents into every layer of our recruiting platform — from resume parsing to campaign orchestration to self-healing infrastructure.</p>
+    <div class="hero-cards">
+      <div class="hc hc-ai" onclick="scrollTo('agents')"><span>🤖</span>8 AI Agents Designed</div>
+      <div class="hc hc-ag" onclick="scrollTo('services')"><span>⚡</span>12 Services Enhanced</div>
+      <div class="hc hc-da" onclick="scrollTo('roadmap')"><span>🗺</span>3-Phase Rollout Plan</div>
+    </div>
+    <div class="hero-stats">
+      <div class="hst"><div class="hst-val" style="color:var(--ai)">~80%</div><div class="hst-lbl">Reduction in manual candidate sorting</div></div>
+      <div class="hst"><div class="hst-val" style="color:var(--agent)">3–5×</div><div class="hst-lbl">Faster campaign message crafting</div></div>
+      <div class="hst"><div class="hst-val" style="color:var(--data)">Zero</div><div class="hst-lbl">Manual infrastructure scaling decisions</div></div>
+      <div class="hst"><div class="hst-val" style="color:var(--pink)">24/7</div><div class="hst-lbl">Autonomous system health monitoring</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 1: CORE PRINCIPLE -->
+<section class="section" id="principle">
+<div class="section-inner">
+  <div class="section-ey" style="color:var(--ai);"><span style="background:var(--ai);height:1px;width:28px;display:inline-block;"></span>Core Strategy</div>
+  <h2 class="section-h">The Shift: From <span style="color:var(--ai)">Static Services</span><br>to <span style="color:var(--agent)">Thinking Agents</span></h2>
+  <p class="section-sub">Today, TalentBridge executes instructions — a recruiter clicks, a service responds. The agentic upgrade flips this: services observe, reason, decide, and act autonomously. Humans set goals; agents figure out the path.</p>
+
+  <div class="info-box info-ai fade-in">
+    <div class="ii">🧠</div>
+    <div><strong style="color:var(--ai)">What is an AI Agent in our context?</strong><br>
+    An agent is a service loop that perceives inputs (events, metrics, user signals), reasons about them using an LLM or ML model, decides on an action, executes it, and observes the result — all without a human making the decision. Unlike our current services that blindly execute API calls, agents can break tasks into subtasks, retry intelligently, and escalate to humans only when genuinely uncertain.</div>
+  </div>
+
+  <div class="info-box info-warn fade-in">
+    <div class="ii">⚠️</div>
+    <div><strong style="color:var(--warn)">Key constraint — Human-in-the-Loop:</strong><br>
+    Not everything should be autonomous. We define three levels: <strong>Full Auto</strong> (agent acts, no approval needed — e.g. search ranking), <strong>Suggest + Confirm</strong> (agent proposes, human approves in one click — e.g. campaign message drafts), and <strong>Audit Only</strong> (agent acts but every action is logged and reversible — e.g. infrastructure scaling). All financial decisions require human approval.</div>
+  </div>
+
+  <!-- WHERE AI SITS ON OUR ARCHITECTURE -->
+  <div class="arch-overlay fade-in" style="margin-top:32px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:20px;">AI & Agent placement across existing architecture layers</div>
+    <div class="ai-layer" style="background:rgba(124,58,237,0.05);border:1px solid rgba(124,58,237,0.12);">
+      <div class="al-icon">🎓</div>
+      <div><div class="al-name">End Users</div><div class="al-sub">Corporate Recruiter · Job Seeker</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">🤖 AI Copilot (recruiter)</div>
+        <div class="al-agent" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">💡 Smart Job Suggester (candidate)</div>
+        <div class="al-agent" style="color:var(--data);border-color:rgba(16,185,129,0.3)">💬 AI Reply Composer</div>
+      </div>
+    </div>
+    <div class="ai-layer">
+      <div class="al-icon">🖥</div>
+      <div><div class="al-name">Client Apps</div><div class="al-sub">Web · iOS · Android</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">🔮 Predictive Type-ahead</div>
+        <div class="al-agent" style="color:var(--data);border-color:rgba(16,185,129,0.3)">🎯 Smart Form Autofill</div>
+      </div>
+    </div>
+    <div class="ai-layer">
+      <div class="al-icon">🔀</div>
+      <div><div class="al-name">API Gateway + Edge</div><div class="al-sub">Routing · Auth · Rate Limit</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">🛡 Anomaly Detection Agent</div>
+        <div class="al-agent" style="color:var(--warn);border-color:rgba(245,158,11,0.3)">⚡ Adaptive Rate Limiter</div>
+      </div>
+    </div>
+    <div class="ai-layer" style="background:rgba(249,115,22,0.04);border:1px solid rgba(249,115,22,0.1);">
+      <div class="al-icon">⚙️</div>
+      <div><div class="al-name">Microservices Layer</div><div class="al-sub">8 NestJS Services</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">🧩 Matching Agent</div>
+        <div class="al-agent" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">✍️ Campaign Writer Agent</div>
+        <div class="al-agent" style="color:var(--data);border-color:rgba(16,185,129,0.3)">📊 Analytics Insight Agent</div>
+        <div class="al-agent" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">🔔 Smart Notif Scheduler</div>
+      </div>
+    </div>
+    <div class="ai-layer">
+      <div class="al-icon">📨</div>
+      <div><div class="al-name">Event Bus (SQS+SNS)</div><div class="al-sub">Async backbone</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--data);border-color:rgba(16,185,129,0.3)">🧹 Event Dedup Agent</div>
+        <div class="al-agent" style="color:var(--warn);border-color:rgba(245,158,11,0.3)">🚨 DLQ Auto-Triage Agent</div>
+      </div>
+    </div>
+    <div class="ai-layer">
+      <div class="al-icon">🗄</div>
+      <div><div class="al-name">Data Layer</div><div class="al-sub">PostgreSQL · DynamoDB · Redis · OpenSearch</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">🔍 Semantic Search Agent</div>
+        <div class="al-agent" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">📈 Query Optimizer Agent</div>
+      </div>
+    </div>
+    <div class="ai-layer">
+      <div class="al-icon">🐳</div>
+      <div><div class="al-name">DevOps / Infrastructure</div><div class="al-sub">ECS Fargate · Datadog · GitHub Actions</div></div>
+      <div class="al-agents">
+        <div class="al-agent" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">🔧 Self-Healing Infra Agent</div>
+        <div class="al-agent" style="color:var(--data);border-color:rgba(16,185,129,0.3)">📦 Auto PR Review Agent</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SECTION 2: THE 8 AGENTS -->
+<section class="section" id="agents" style="background:linear-gradient(to bottom,transparent,rgba(8,12,20,0.8),transparent);">
+<div class="section-inner">
+  <div class="section-ey" style="color:var(--agent);"><span style="background:var(--agent);height:1px;width:28px;display:inline-block;"></span>The 8 AI Agents</div>
+  <h2 class="section-h">Every Agent, <span style="color:var(--agent)">Designed From Scratch</span></h2>
+  <p class="section-sub">Each agent has a defined goal, a perception→reason→act loop, and a clear escalation policy. None are black boxes.</p>
+
+  <div class="agent-grid">
+
+    <!-- AGENT 1 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,var(--ai),var(--agent))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(124,58,237,0.12);">🧩</div>
+        <div>
+          <div class="ac-name">Candidate–Job Matching Agent</div>
+          <div class="ac-tag" style="color:var(--ai)">Search Service · AWS Bedrock · pgvector</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">Replaces the current keyword-based candidate filter with a full semantic matching pipeline. The agent perceives a job description, reasons about required skills beyond exact keywords, and produces a ranked list of candidates with a human-readable explanation for each match score.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">Titan Embeddings v2</div>
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">pgvector cosine similarity</div>
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">Claude 3 Haiku (explanation)</div>
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">Skill taxonomy normalizer</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">1</div><div>Recruiter posts job → agent extracts intent: required vs nice-to-have skills, implicit indicators (e.g. "startup" implies "generalist")</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">2</div><div>Generates multi-vector embedding: skill vector + experience vector + culture-fit vector separately</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">3</div><div>pgvector ANN search returns top-200 candidates across all three vectors, merged with weighted score</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">4</div><div>Claude 3 Haiku generates 1-line match explanation per candidate: "Strong React + Node skills, IIT background, previous startup intern"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">5</div><div>Recruiter sees ranked list with match % and explanation — 10× faster shortlisting</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--ai)">Business Impact</span>Reduces recruiter shortlisting time from ~4 hours to ~20 minutes. Increases candidate response rate by surfacing better matches. Bias reduction via blind matching (name/photo stripped from embedding input).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 2 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,var(--agent),var(--pink))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(14,165,233,0.12);">✍️</div>
+        <div>
+          <div class="ac-name">Campaign Message Writer Agent</div>
+          <div class="ac-tag" style="color:var(--agent)">Messaging Service · Claude 3 Sonnet · Suggest + Confirm</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">Drafts personalised outreach messages for each candidate in a campaign. Not a one-template-blast — the agent reads the candidate's profile, the job description, and the company tone, then writes a message that references something specific about the candidate.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">Claude 3 Sonnet (drafting)</div>
+          <div class="ac-pill" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">Company tone profile</div>
+          <div class="ac-pill" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">Candidate profile context</div>
+          <div class="ac-pill" style="color:var(--agent);border-color:rgba(14,165,233,0.3)">A/B test variant engine</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(14,165,233,0.15);color:var(--agent)">1</div><div>Recruiter selects candidates and job → agent reads company profile + past high-response messages for this org</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(14,165,233,0.15);color:var(--agent)">2</div><div>For each candidate: reads their skills + college + projects → generates a personalised 4-sentence message referencing something real</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(14,165,233,0.15);color:var(--agent)">3</div><div>Generates 2 A/B variants with different CTAs: "Reply to schedule" vs "Click to express interest"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(14,165,233,0.15);color:var(--agent)">4</div><div>Recruiter reviews batch in one screen → Edit / Approve / Reject per message → approved batch sent</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(14,165,233,0.15);color:var(--agent)">5</div><div>Agent learns: tracks which message variants got replies → self-improves tone over time per org</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--agent)">Business Impact</span>Response rates on personalised AI messages typically 2–3× higher than generic templates. Recruiter campaign setup time drops from 2 hours to 15 minutes. Becomes a core differentiator vs competitors.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 3 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,var(--data),var(--agent))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(16,185,129,0.12);">📊</div>
+        <div>
+          <div class="ac-name">Analytics Insight Agent</div>
+          <div class="ac-tag" style="color:var(--data)">Analytics Service · Redshift · NL Query Interface</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">Transforms the analytics dashboard from "charts you have to interpret" to "answers you just ask for." Recruiters type questions in plain English; the agent queries Redshift, writes the SQL, runs it, and explains the result in a sentence.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Text-to-SQL (Claude 3)</div>
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Redshift schema awareness</div>
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Automated weekly digest</div>
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Anomaly narrator</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">1</div><div>Recruiter types: "Which skill cluster had highest response rate last month?"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">2</div><div>Agent converts to SQL with org_id row-level security enforced — runs on Redshift read replica</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">3</div><div>Returns: chart + 1-sentence insight: "React.js candidates replied 41% of the time vs 18% average"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">4</div><div>Every Monday 8AM: agent auto-generates "last week in recruiting" digest email per corporate account</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">5</div><div>Anomaly detection: if response rate drops > 30% week-over-week → proactive alert with possible cause</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--data)">Business Impact</span>Analytics becomes a daily-use product feature instead of a quarterly review. Recruiters make data-driven decisions without needing a data analyst. Reduces churn by surfacing value proactively.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 4 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,var(--pink),var(--ai))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(236,72,153,0.12);">🔔</div>
+        <div>
+          <div class="ac-name">Smart Notification Scheduler Agent</div>
+          <div class="ac-tag" style="color:var(--pink)">Notification Service · Engagement ML · Timing Optimizer</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">Replaces the current fixed-time notification delivery with ML-based optimal send time per user. Learns when each candidate is most active (opens app, replies to messages) and schedules notifications to hit at exactly the right moment.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">Engagement time-series model</div>
+          <div class="ac-pill" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">Per-user activity histogram</div>
+          <div class="ac-pill" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">Fatigue detection (unsubscribe prediction)</div>
+          <div class="ac-pill" style="color:var(--pink);border-color:rgba(236,72,153,0.3)">Channel selection model</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(236,72,153,0.15);color:var(--pink)">1</div><div>Tracks: when does this candidate open the app? When do they reply? What day of week? Builds per-user engagement histogram</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(236,72,153,0.15);color:var(--pink)">2</div><div>When a campaign fires: instead of sending at 9AM to all 5K candidates, schedules each delivery at individual peak engagement time (within a 24h window)</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(236,72,153,0.15);color:var(--pink)">3</div><div>Channel selection: frequent push-opener → push notification; email-heavy user → SES; inactive → both</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(236,72,153,0.15);color:var(--pink)">4</div><div>Fatigue guard: if a candidate received 3 messages with no response in 30 days → suppress for 2 weeks regardless of recruiter campaign</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(236,72,153,0.06);border:1px solid rgba(236,72,153,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--pink)">Business Impact</span>Expected 25–40% uplift in notification open rates. Reduces candidate app uninstalls caused by spam-feeling notifications. Protects TalentBridge's FCM sender reputation.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 5 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,var(--warn),var(--data))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(245,158,11,0.12);">🛡</div>
+        <div>
+          <div class="ac-name">Security & Anomaly Detection Agent</div>
+          <div class="ac-tag" style="color:var(--warn)">API Gateway · Auth Service · WAF · Full Auto</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">A continuously running agent that monitors all API traffic patterns for anomalies — credential stuffing, bulk profile scraping, suspicious campaign sends, and unusual auth patterns. Responds automatically by tightening rate limits, flagging accounts, and paging the security engineer.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--warn);border-color:rgba(245,158,11,0.3)">Isolation Forest (anomaly ML)</div>
+          <div class="ac-pill" style="color:var(--warn);border-color:rgba(245,158,11,0.3)">AWS GuardDuty signals</div>
+          <div class="ac-pill" style="color:var(--warn);border-color:rgba(245,158,11,0.3)">Behavioral baseline per org</div>
+          <div class="ac-pill" style="color:var(--warn);border-color:rgba(245,158,11,0.3)">Auto WAF rule writer</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(245,158,11,0.15);color:var(--warn)">1</div><div>Builds baseline: org X sends 200–400 messages/day, searches candidates 50–100 times/day, logins from 3 IPs</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(245,158,11,0.15);color:var(--warn)">2</div><div>Detects: org X suddenly searches 10,000 profiles in 30 minutes → likely scraping → auto-throttle + flag</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(245,158,11,0.15);color:var(--warn)">3</div><div>Auth anomaly: 500 failed logins from rotating IPs → credential stuffing → auto-enable CAPTCHA for that account</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(245,158,11,0.15);color:var(--warn)">4</div><div>Writes new WAF rule automatically for attack pattern, applies in count mode first, promotes to block after 1 hour validation</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(245,158,11,0.15);color:var(--warn)">5</div><div>Generates incident report with timeline, affected users, action taken → sent to security Slack channel</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--warn)">Business Impact</span>Mean time to detect (MTTD) drops from hours (human review) to seconds. Candidate data scraping prevented at 10x scale. Security posture improvement without dedicated security engineer in early phase.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 6 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,#10b981,#06b6d4)"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(16,185,129,0.12);">🔧</div>
+        <div>
+          <div class="ac-name">Self-Healing Infrastructure Agent</div>
+          <div class="ac-tag" style="color:var(--data)">ECS Fargate · Datadog · Auto-remediation</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">Monitors all ECS service health metrics and autonomously performs remediation actions — restarting unhealthy tasks, scaling up before SLO breach, draining a bad task version during a bad deployment. Reduces on-call burden by ~60%.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Datadog metrics streaming</div>
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">ECS task restart automation</div>
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Predictive scaling (campus season)</div>
+          <div class="ac-pill" style="color:var(--data);border-color:rgba(16,185,129,0.3)">Runbook executor (LLM + tools)</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">1</div><div>Agent streams Datadog metrics every 30s: CPU, memory, error rate, p99 latency per service</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">2</div><div>Messaging Service error rate spikes to 8% → agent checks if DLQ depth also rising (correlated) → classifies as service-level bug, not infra issue</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">3</div><div>Auto-actions: restart affected task → if error persists → trigger rollback to previous task definition → page engineer</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">4</div><div>Predictive: checks calendar + historical data → "Campus season starts Oct 1, pre-scale OpenSearch and ECS to 2× on Sep 28"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(16,185,129,0.15);color:var(--data)">5</div><div>Every action logged with reason + outcome → agent builds its own runbook over time</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--data)">Business Impact</span>On-call incidents requiring human wake-up reduced by ~60%. Mean time to recover (MTTR) drops from 15 minutes (human woken up + diagnose) to 90 seconds (agent acts). With 10-person team, this is massive.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 7 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,var(--ai),var(--pink))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(124,58,237,0.12);">📝</div>
+        <div>
+          <div class="ac-name">Resume Parsing Agent (Enhanced)</div>
+          <div class="ac-tag" style="color:var(--ai)">Profile Service · Bedrock · Multi-step reasoning</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">Upgrades the current single-pass Bedrock call into a multi-step agentic pipeline that handles edge cases: scanned PDFs, non-English resumes, non-standard formats (portfolio websites, LinkedIn URLs, GitHub profiles). Confidence scoring per extracted field.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">Multi-step Bedrock pipeline</div>
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">OCR (Textract) for scanned PDFs</div>
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">GitHub/LinkedIn scraper tool</div>
+          <div class="ac-pill" style="color:var(--ai);border-color:rgba(124,58,237,0.3)">Confidence scoring per field</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">1</div><div>Upload arrives → agent classifies: native PDF / scanned image / URL / LinkedIn / GitHub → picks correct extraction tool</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">2</div><div>Scanned PDF → AWS Textract OCR first → then Claude parses extracted text</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">3</div><div>Extracted fields: each gets confidence score 0–1. Low confidence fields shown to candidate as "Please verify: was this your graduation year?"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">4</div><div>Skills normalized: "ReactJS" → "React" → taxonomy ID → same embedding space as "React.js" and "React Native"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(124,58,237,0.15);color:var(--ai)">5</div><div>Candidate confirms AI-filled form → data quality score improves → better search ranking → more recruiter visibility</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:var(--ai)">Business Impact</span>Parse success rate from ~70% (current, native PDFs only) to ~95% (all formats). Reduces candidate drop-off from profile creation friction. Better profile quality → better match quality → better hire outcomes.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT 8 -->
+    <div class="agent-card fade-in">
+      <div class="ac-accent" style="background:linear-gradient(90deg,#06b6d4,var(--data))"></div>
+      <div class="ac-head">
+        <div class="ac-icon" style="background:rgba(6,182,212,0.12);">🤖</div>
+        <div>
+          <div class="ac-name">Recruiter AI Copilot</div>
+          <div class="ac-tag" style="color:#06b6d4">Corporate Web · Multi-tool Agent · Conversational</div>
+        </div>
+      </div>
+      <div class="ac-body">
+        <div class="ac-desc">A conversational AI assistant embedded in the Corporate Dashboard. The recruiter talks to it naturally and it orchestrates all other agents as tools. "Find me 20 React developers from IITs batch 2025 in Bangalore and draft personalised messages for all of them" — done in one prompt.</div>
+        <div class="ac-pills">
+          <div class="ac-pill" style="color:#06b6d4;border-color:rgba(6,182,212,0.3)">Claude 3.5 Sonnet (orchestrator)</div>
+          <div class="ac-pill" style="color:#06b6d4;border-color:rgba(6,182,212,0.3)">Tool use: search + message + analytics</div>
+          <div class="ac-pill" style="color:#06b6d4;border-color:rgba(6,182,212,0.3)">Streaming responses (SSE)</div>
+          <div class="ac-pill" style="color:#06b6d4;border-color:rgba(6,182,212,0.3)">Memory: remembers past campaigns</div>
+        </div>
+        <div class="ac-steps">
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(6,182,212,0.15);color:#06b6d4">1</div><div>Recruiter: "How is my Infosys campus campaign doing compared to last quarter?"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(6,182,212,0.15);color:#06b6d4">2</div><div>Copilot calls Analytics Agent tool → fetches data → narrates: "Response rate is 34%, up from 28% last quarter. Top performing skill cluster was full-stack"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(6,182,212,0.15);color:#06b6d4">3</div><div>Recruiter: "Great. Now find me 50 similar profiles for the next round and draft messages"</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(6,182,212,0.15);color:#06b6d4">4</div><div>Copilot chains: Matching Agent → Campaign Writer Agent → presents 50 draft messages for review in UI</div></div>
+          <div class="ac-step"><div class="ac-step-n" style="background:rgba(6,182,212,0.15);color:#06b6d4">5</div><div>Recruiter approves batch in 5 minutes → entire workflow that took 3 hours is done</div></div>
+        </div>
+        <div class="ac-impact" style="background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.15);">
+          <span>🎯</span>
+          <div><span class="ac-impact-label" style="color:#06b6d4">Business Impact</span>The Copilot becomes TalentBridge's biggest retention feature — a recruiter who uses it cannot imagine going back to a platform without it. Transforms the product from a messaging tool to an AI recruiting assistant. Premium upsell opportunity.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end agent-grid -->
+</div>
+</section>
+
+<!-- SECTION 3: PER-SERVICE AI TABLE -->
+<section class="section" id="services">
+<div class="section-inner">
+  <div class="section-ey" style="color:var(--data);"><span style="background:var(--data);height:1px;width:28px;display:inline-block;"></span>Per-Service Enhancement</div>
+  <h2 class="section-h">Every Service, <span style="color:var(--data)">Before & After AI</span></h2>
+  <p class="section-sub">Concrete before/after comparison for each of the 8 microservices — what changes, what doesn't, and what the actual performance gain looks like.</p>
+
+  <div style="overflow-x:auto;border-radius:12px;border:1px solid var(--border);">
+  <table class="comp-table">
+    <thead><tr>
+      <th>Service</th><th>Current behaviour</th><th>AI/Agent enhancement</th><th>Model used</th><th>Gain</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td><div class="ct-service">🔐 Auth Service</div></td>
+        <td class="ct-current">Static RBAC rules. Password reset is manual. No fraud detection. Brute-force caught only by fixed rate limiter.</td>
+        <td class="ct-ai">Behavioural auth: ML model detects unusual login patterns (new device, new city, unusual time) → triggers step-up MFA only for suspicious sessions, not everyone. Reduces friction for legitimate users.</td>
+        <td><span class="badge badge-ai">Isolation Forest</span></td>
+        <td><span class="badge badge-high">-40% MFA friction</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">💼 Job Service</div></td>
+        <td class="ct-current">Recruiter fills all job fields manually. No validation of JD quality. No suggestion of optimal skills to list.</td>
+        <td class="ct-ai">JD Co-pilot: as recruiter types job description, AI suggests missing skills, flags vague requirements ("good communication skills" → auto-expands), recommends competitive salary range based on market data, estimates expected candidate pool size.</td>
+        <td><span class="badge badge-ai">Claude 3 Haiku</span></td>
+        <td><span class="badge badge-high">+35% JD quality score</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">💬 Messaging Service</div></td>
+        <td class="ct-current">Recruiter writes template manually. One template per campaign. No personalisation. Response rate ~34%.</td>
+        <td class="ct-ai">Campaign Writer Agent (see Agent 2) + reply intelligence: when candidate replies ambiguously ("maybe"), AI classifies intent (positive/negative/needs-info) and suggests recruiter response. Reply quality improved.</td>
+        <td><span class="badge badge-ai">Claude 3 Sonnet</span></td>
+        <td><span class="badge badge-high">+60–80% response rate</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">👤 Profile Service</div></td>
+        <td class="ct-current">Single-pass Bedrock call. Fails on scanned PDFs, image CVs, non-English. No confidence scoring. ~70% parse success.</td>
+        <td class="ct-ai">Multi-step agentic parsing pipeline (Agent 7). OCR fallback. GitHub/LinkedIn tool integration. Per-field confidence scoring. Profile quality score shown to candidate to motivate completion.</td>
+        <td><span class="badge badge-ai">Bedrock + Textract</span></td>
+        <td><span class="badge badge-high">95% parse success</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">🔔 Notification Svc</div></td>
+        <td class="ct-current">Fixed-time delivery to all users. Channel selected manually. No engagement learning. Fatigue handled only by hard 30-day cooldown.</td>
+        <td class="ct-ai">Smart Notification Scheduler Agent (Agent 4). Per-user optimal delivery time. ML-based channel selection. Fatigue scoring: candidates approaching burnout get fewer notifications before the 30-day hard limit.</td>
+        <td><span class="badge badge-ai">Time-series ML model</span></td>
+        <td><span class="badge badge-high">+30% open rates</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">💳 Billing Service</div></td>
+        <td class="ct-current">Quota is binary: under limit or over limit. No predictive quota warning. Upsell only via manual sales.</td>
+        <td class="ct-ai">AI quota advisor: when a corporate is on track to exhaust quota in < 5 days (based on send rate trend), auto-suggest plan upgrade with a one-click upsell. Increases ARR without any sales call. Also: anomalous billing patterns (sudden 10× quota usage) flagged as possible account takeover.</td>
+        <td><span class="badge badge-ai">Linear regression + Claude</span></td>
+        <td><span class="badge badge-high">+15% plan upgrades</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">🔍 Search Service</div></td>
+        <td class="ct-current">Keyword + filter based. "JavaScript" and "JS" are different results. No semantic understanding. No ranking explanation.</td>
+        <td class="ct-ai">Full semantic search via Matching Agent (Agent 1). Multi-vector embeddings. Skill synonym normalisation. AI-generated match explanation per result. Query refinement: "Did you mean senior React developer?" if results are sparse.</td>
+        <td><span class="badge badge-ai">pgvector + Claude</span></td>
+        <td><span class="badge badge-high">+80% match relevance</span></td>
+      </tr>
+      <tr>
+        <td><div class="ct-service">📊 Analytics Service</div></td>
+        <td class="ct-current">Static dashboards. Recruiter must interpret charts. No proactive insight. Weekly reports are manual PDF exports.</td>
+        <td class="ct-ai">Analytics Insight Agent (Agent 3). Natural language query interface. Auto-generated weekly digest. Anomaly detection + proactive alerts. Hire outcome attribution: "Candidates from IIT Bombay via this campaign have 3× conversion vs average."</td>
+        <td><span class="badge badge-ai">Text-to-SQL + Redshift</span></td>
+        <td><span class="badge badge-high">10× analytics adoption</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<!-- SECTION 4: ORCHESTRATION -->
+<section class="section" id="orchestration" style="background:linear-gradient(to bottom,transparent,rgba(8,12,20,0.6),transparent);">
+<div class="section-inner">
+  <div class="section-ey" style="color:var(--pink);"><span style="background:var(--pink);height:1px;width:28px;display:inline-block;"></span>Agent Orchestration</div>
+  <h2 class="section-h">How Agents <span style="color:var(--pink)">Work Together</span></h2>
+  <p class="section-sub">The Recruiter AI Copilot acts as the orchestrator — it holds the conversation state, decides which specialist agents to call, and synthesises results back to the recruiter.</p>
+
+  <!-- FLOW: Full campaign flow with agents -->
+  <div class="flow-box fade-in">
+    <div class="flow-title">End-to-End Agentic Campaign Flow: "Find candidates + send messages"</div>
+    <div class="flow-row">
+      <div class="fn"><div class="fn-icon">👔</div><div class="fn-name">Recruiter</div><div class="fn-sub">Natural language intent</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">prompt</div></div>
+      <div class="fn" style="border-color:rgba(6,182,212,0.4);background:rgba(6,182,212,0.08);"><div class="fn-icon">🤖</div><div class="fn-name" style="color:#06b6d4">AI Copilot</div><div class="fn-sub">Claude 3.5 Orchestrator</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(124,58,237,0.5)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">tool_call</div></div>
+      <div class="fn" style="border-color:rgba(124,58,237,0.4);background:rgba(124,58,237,0.08);"><div class="fn-icon">🧩</div><div class="fn-name" style="color:var(--ai)">Matching Agent</div><div class="fn-sub">Semantic search</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(124,58,237,0.5)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">candidates</div></div>
+      <div class="fn" style="border-color:rgba(14,165,233,0.4);background:rgba(14,165,233,0.08);"><div class="fn-icon">✍️</div><div class="fn-name" style="color:var(--agent)">Writer Agent</div><div class="fn-sub">Personalise N msgs</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(245,158,11,0.5)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">review</div></div>
+      <div class="fn"><div class="fn-icon">👔</div><div class="fn-name">Recruiter</div><div class="fn-sub">Approves batch</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(16,185,129,0.5)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">dispatch</div></div>
+      <div class="fn" style="border-color:rgba(236,72,153,0.4);background:rgba(236,72,153,0.08);"><div class="fn-icon">🔔</div><div class="fn-name" style="color:var(--pink)">Notif Scheduler</div><div class="fn-sub">Optimal send time</div></div>
+    </div>
+  </div>
+
+  <div class="flow-box fade-in">
+    <div class="flow-title">Agentic Infrastructure Self-Healing Loop</div>
+    <div class="flow-row">
+      <div class="fn"><div class="fn-icon">📡</div><div class="fn-name">Datadog Metrics</div><div class="fn-sub">30s stream</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">anomaly</div></div>
+      <div class="fn" style="border-color:rgba(16,185,129,0.4);background:rgba(16,185,129,0.08);"><div class="fn-icon">🔧</div><div class="fn-name" style="color:var(--data)">Infra Agent</div><div class="fn-sub">Perceive + reason</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(16,185,129,0.5)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">diagnose</div></div>
+      <div class="fn"><div class="fn-icon">🐳</div><div class="fn-name">ECS Fargate</div><div class="fn-sub">Execute action</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">result</div></div>
+      <div class="fn"><div class="fn-icon">📊</div><div class="fn-name">Observe</div><div class="fn-sub">Did it fix?</div></div>
+      <div class="fa"><svg viewBox="0 0 34 12"><path d="M0 6 L28 6 M22 2 L28 6 L22 10" stroke="rgba(245,158,11,0.5)" stroke-width="1.5" fill="none"/></svg><div class="fa-label">if not</div></div>
+      <div class="fn" style="border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.08);"><div class="fn-icon">👷</div><div class="fn-name" style="color:var(--warn)">Page Engineer</div><div class="fn-sub">Human escalation</div></div>
+    </div>
+  </div>
+
+  <!-- PRIORITY MATRIX -->
+  <h3 style="font-size:20px;font-weight:800;letter-spacing:-0.5px;margin-bottom:8px;">What to Build First — Priority Matrix</h3>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.65;">Not all agents deliver equal value. This 2×2 maps effort vs impact to sequence the roadmap correctly.</p>
+  <div class="matrix fade-in">
+    <div class="mat-cell" style="background:rgba(16,185,129,0.06);border-color:rgba(16,185,129,0.2);">
+      <div class="mat-q" style="color:var(--data)">🚀 Build First (Low Effort, High Impact)</div>
+      <div class="mat-items">
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Smart Notification Scheduler — ML model on existing data, no new infra needed</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Analytics Insight Agent — text-to-SQL on existing Redshift, massive retention value</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Anomaly Detection Agent — AWS GuardDuty already running, wrap with LLM reasoning layer</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> JD Co-pilot in Job Service — simple Bedrock call, immediate recruiter delight</div>
+      </div>
+    </div>
+    <div class="mat-cell" style="background:rgba(124,58,237,0.06);border-color:rgba(124,58,237,0.2);">
+      <div class="mat-q" style="color:var(--ai)">🏆 Strategic Bets (High Effort, High Impact)</div>
+      <div class="mat-items">
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Recruiter AI Copilot — requires all other agents as tools, biggest moat builder</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Candidate–Job Matching Agent — pgvector + multi-vector, needs ML engineer</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Campaign Writer Agent — requires A/B test infrastructure + learning feedback loop</div>
+      </div>
+    </div>
+    <div class="mat-cell" style="background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.18);">
+      <div class="mat-q" style="color:var(--warn)">⚡ Quick Wins (Low Effort, Medium Impact)</div>
+      <div class="mat-items">
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Enhanced Resume Parser — upgrade existing Bedrock call to agentic pipeline</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Billing Quota Advisor — linear regression on existing quota data</div>
+        <div class="mat-item" style="color:var(--text)"><span>✦</span> Behavioural Auth — wrap Cognito events with anomaly ML</div>
+      </div>
+    </div>
+    <div class="mat-cell" style="background:rgba(100,116,139,0.06);border-color:rgba(100,116,139,0.18);">
+      <div class="mat-q" style="color:var(--muted)">⏳ Later (High Effort, Medium Impact)</div>
+      <div class="mat-items">
+        <div class="mat-item"><span>✦</span> Self-Healing Infra Agent — valuable but existing Datadog alerts cover most cases now</div>
+        <div class="mat-item"><span>✦</span> Auto PR Review Agent — useful at 20-engineer scale, not yet at 10</div>
+        <div class="mat-item"><span>✦</span> Proprietary matching model — worth building at 1M+ users with hire outcome data</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box info-warn fade-in" style="margin-top:28px;">
+    <div class="ii">⚖️</div>
+    <div><strong style="color:var(--warn)">The guardrails we must not compromise:</strong><br>
+    Every agent that makes a decision affecting a user (sending a message, blocking an account, scoring a candidate) must have: (1) a reversibility mechanism — the action can be undone, (2) an audit log — every decision stored with the reasoning chain, (3) a human override path — any agent decision can be overridden by an admin within 24 hours, (4) bias monitoring — for any ranking or scoring agent, a weekly fairness audit comparing outcomes across gender, college, location. These are not optional.</div>
+  </div>
+</div>
+</section>
+
+<!-- SECTION 5: ROADMAP -->
+<section class="section" id="roadmap">
+<div class="section-inner">
+  <div class="section-ey" style="color:var(--warn);"><span style="background:var(--warn);height:1px;width:28px;display:inline-block;"></span>Implementation Roadmap</div>
+  <h2 class="section-h">3-Phase <span style="color:var(--warn)">AI Rollout</span></h2>
+  <p class="section-sub">Sequenced to deliver business value fast while building toward the full agentic architecture. Each phase is independently deployable and reversible.</p>
+
+  <div class="ai-timeline">
+    <div class="tl-i fade-in">
+      <div class="tl-dot" style="border-color:var(--data);"><div class="tl-di" style="background:var(--data)"></div></div>
+      <div class="tl-phase" style="color:var(--data)">Phase 1 · Month 1–3 · Foundation</div>
+      <div class="tl-title">AI-Augmented Services — The "Low Hanging Fruit" Phase</div>
+      <div class="tl-body">Upgrade existing Bedrock integration from single API call to proper async agentic pipeline. Add pgvector to Aurora PostgreSQL for embedding storage. Deploy Analytics Insight Agent (text-to-SQL) which requires no new infra — it queries existing Redshift. Launch Smart Notification Scheduler using activity data we already have. Add JD Co-pilot to the Job Service as a streaming UX enhancement.<br><br>All of Phase 1 can be executed by the current 10-engineer team with no additional ML hire. Estimated cost increase: ~$2,000–4,000/month in Bedrock API calls.</div>
+      <div class="tl-tags">
+        <div class="tl-tag" style="background:rgba(16,185,129,0.08);color:var(--data);border:1px solid rgba(16,185,129,0.2)">Enhanced Resume Parser</div>
+        <div class="tl-tag" style="background:rgba(16,185,129,0.08);color:var(--data);border:1px solid rgba(16,185,129,0.2)">Analytics NL Query Interface</div>
+        <div class="tl-tag" style="background:rgba(16,185,129,0.08);color:var(--data);border:1px solid rgba(16,185,129,0.2)">Smart Notif Scheduler (ML v1)</div>
+        <div class="tl-tag" style="background:rgba(16,185,129,0.08);color:var(--data);border:1px solid rgba(16,185,129,0.2)">JD Co-pilot</div>
+        <div class="tl-tag" style="background:rgba(16,185,129,0.08);color:var(--data);border:1px solid rgba(16,185,129,0.2)">pgvector in Aurora</div>
+      </div>
+    </div>
+
+    <div class="tl-i fade-in">
+      <div class="tl-dot" style="border-color:var(--agent);"><div class="tl-di" style="background:var(--agent)"></div></div>
+      <div class="tl-phase" style="color:var(--agent)">Phase 2 · Month 3–7 · Core Agents</div>
+      <div class="tl-title">The Agents That Define the Product</div>
+      <div class="tl-body">Launch the Matching Agent and Campaign Writer Agent — these are the two features that most directly differentiate TalentBridge from competitors. Requires one ML Engineer (the first specialised hire recommended in the team growth document). Also deploy the Anomaly Detection Agent and Self-Healing Infrastructure Agent in "suggest only" mode first — agents recommend actions, humans approve — for 30 days before enabling Full Auto.<br><br>The A/B test framework for Campaign Writer needs to be built from scratch: message variant logging, response attribution, feedback loop back to the model fine-tuning pipeline. This is 6–8 weeks of ML engineering work.</div>
+      <div class="tl-tags">
+        <div class="tl-tag" style="background:rgba(14,165,233,0.08);color:var(--agent);border:1px solid rgba(14,165,233,0.2)">Candidate-Job Matching Agent</div>
+        <div class="tl-tag" style="background:rgba(14,165,233,0.08);color:var(--agent);border:1px solid rgba(14,165,233,0.2)">Campaign Writer Agent (A/B)</div>
+        <div class="tl-tag" style="background:rgba(14,165,233,0.08);color:var(--agent);border:1px solid rgba(14,165,233,0.2)">Anomaly Detection (suggest mode)</div>
+        <div class="tl-tag" style="background:rgba(14,165,233,0.08);color:var(--agent);border:1px solid rgba(14,165,233,0.2)">Self-Healing Infra (suggest mode)</div>
+        <div class="tl-tag" style="background:rgba(14,165,233,0.08);color:var(--agent);border:1px solid rgba(14,165,233,0.2)">Hire outcome data pipeline</div>
+      </div>
+    </div>
+
+    <div class="tl-i fade-in">
+      <div class="tl-dot" style="border-color:var(--ai);"><div class="tl-di" style="background:var(--ai)"></div></div>
+      <div class="tl-phase" style="color:var(--ai)">Phase 3 · Month 7–12 · Full Orchestration</div>
+      <div class="tl-title">The AI Copilot — Where All Agents Converge</div>
+      <div class="tl-body">Launch the Recruiter AI Copilot that orchestrates all other agents as tools. This requires all Phase 1 and Phase 2 agents to be stable and well-tested. The Copilot itself is a conversational Claude 3.5 Sonnet agent with tool-use: it calls the Matching Agent, Campaign Writer, and Analytics Agent as sub-tools in response to natural language recruiter commands.<br><br>Also in Phase 3: promote Anomaly Detection and Self-Healing agents to Full Auto mode (having learned from 4 months of suggest-mode operation). Begin training a fine-tuned matching model on our own hire outcome data — by this point we should have 6–12 months of "candidate matched → was hired / not hired" training signal.</div>
+      <div class="tl-tags">
+        <div class="tl-tag" style="background:rgba(124,58,237,0.08);color:var(--ai);border:1px solid rgba(124,58,237,0.2)">Recruiter AI Copilot launch</div>
+        <div class="tl-tag" style="background:rgba(124,58,237,0.08);color:var(--ai);border:1px solid rgba(124,58,237,0.2)">Anomaly → Full Auto mode</div>
+        <div class="tl-tag" style="background:rgba(124,58,237,0.08);color:var(--ai);border:1px solid rgba(124,58,237,0.2)">Self-Healing → Full Auto mode</div>
+        <div class="tl-tag" style="background:rgba(124,58,237,0.08);color:var(--ai);border:1px solid rgba(124,58,237,0.2)">Fine-tuned matching model v1</div>
+        <div class="tl-tag" style="background:rgba(124,58,237,0.08);color:var(--ai);border:1px solid rgba(124,58,237,0.2)">Candidate AI Career Advisor (B2C)</div>
+        <div class="tl-tag" style="background:rgba(124,58,237,0.08);color:var(--ai);border:1px solid rgba(124,58,237,0.2)">Bias audit system live</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box info-green fade-in" style="margin-top:32px;">
+    <div class="ii">💡</div>
+    <div>
+      <strong style="color:var(--data)">The interview answer in one sentence:</strong><br>
+      "We embed AI at three levels — <span style="color:var(--data)">intelligence</span> inside each service (Bedrock for reasoning + ML models for prediction), <span style="color:var(--agent)">autonomous agents</span> that observe-reason-act in loops (Matching, Campaign Writer, Notification Scheduler, Self-Healing), and an <span style="color:var(--ai)">orchestration layer</span> (the Recruiter Copilot) that gives recruiters a natural language interface to all agents simultaneously. Every agent has a human-in-the-loop path, an audit log, and a kill switch."
+    </div>
+  </div>
+</div>
+</section>
+
+<div style="height:60px;"></div>
+
+<script>
+// Nav active state
+function scrollTo(id){
+  const el=document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelectorAll('.nav-item').forEach(b=>{
+  b.addEventListener('click',function(){
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// Scroll-triggered fade-in
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting) e.target.classList.add('visible');});
+},{threshold:0.08});
+document.querySelectorAll('.fade-in').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
